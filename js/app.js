@@ -274,7 +274,7 @@ async function choose(id) {
   lang = l; cur = null;
   store.set("lang", id);
   $("lang-name").textContent = l.name === l.own ? l.name : `${l.name} · ${l.own}`;
-  $("welcome").hidden = true; $("practice").hidden = false;
+  $("home").hidden = true; $("practice").hidden = false;
   $("sentence").replaceChildren(); $("meaning").replaceChildren(); $("heard").hidden = true;
   status(`Getting ${l.name} ready…`);
   voiceState();
@@ -322,7 +322,7 @@ function fillPicker(q = "") {
   if (!hits.length) { const li = document.createElement("li"); li.className = "none"; li.textContent = "No language by that name."; list.append(li); }
 }
 function openPicker() { $("search").value = ""; fillPicker(); picker.showModal(); $("search").focus(); }
-$("lang-btn").onclick = $("welcome-pick").onclick = openPicker;
+$("lang-btn").onclick = $("home-pick").onclick = openPicker;
 $("picker-close").onclick = () => picker.close();
 $("search").oninput = e => fillPicker(e.target.value);
 $("search").onkeydown = e => { if (e.key === "Enter") { const b = $("lang-list").querySelector("button"); if (b) { picker.close(); choose(b.dataset.id); } } };
@@ -338,7 +338,7 @@ $("k-reset").onclick = startOver;
 $("lv-down").onclick = () => setLevel(-1);
 $("lv-up").onclick = () => setLevel(1);
 document.addEventListener("keydown", e => {
-  if (picker.open || e.metaKey || e.ctrlKey || e.altKey || !lang || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (picker.open || e.metaKey || e.ctrlKey || e.altKey || !lang || $("practice").hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
   if (k === " ") { e.preventDefault(); if (!e.repeat) toggleMic(); }
   else if (k === "l") speak();
@@ -349,7 +349,33 @@ document.addEventListener("keydown", e => {
 document.querySelectorAll(".keys button").forEach(b => b.addEventListener("click", () => b.blur()));  // Space stays the microphone
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopMic(); });
 
+// ---------- main page ----------
+// New visitors start here; the name in the corner brings anyone back to it. Someone who already has a language
+// lands in practice and can go on from here with one click.
+const QUICK = ["en", "es", "fr", "de", "ja", "ko", "hi", "ar", "zh", "pt", "it", "ru"];
+function showHome() {
+  stopMic();
+  clearTimeout(timer);
+  speechSynthesis?.cancel?.();
+  $("practice").hidden = true; $("home").hidden = false;
+  $("home-go").textContent = lang ? `Continue with ${lang.name}` : "Choose a language";
+  $("home-pick").hidden = !lang;
+}
+$("headline").replaceChildren(...$("headline").textContent.split(" ").flatMap((w, i) => {
+  const s = document.createElement("span"); s.textContent = w; s.style.setProperty("--i", i); return i ? [" ", s] : [s];
+}));
+$("quick").replaceChildren(...QUICK.flatMap(id => {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = langById(id).name; b.onclick = () => choose(id);
+  return [b, " · "];
+}), Object.assign(document.createElement("button"), { type: "button", textContent: "all 75", onclick: openPicker }));
+$("home-go").onclick = () => {
+  if (!lang) return openPicker();
+  $("home").hidden = true; $("practice").hidden = false;
+  if (!cur) choose(lang.id);
+};
+$("brand").onclick = e => { e.preventDefault(); showHome(); };
+
 // ---------- start ----------
 const saved = langById(store.get("lang", ""));
-if (saved) choose(saved.id); else $("welcome").hidden = false;
+if (saved) choose(saved.id); else showHome();
 window.sayline = { get state() { return { lang: lang?.id, listening, hearing, level: P?.level, sentence: cur?.row[0], tries: cur?.tries, progress: P }; } };

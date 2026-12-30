@@ -65,10 +65,10 @@ try {
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
   await send("Page.addScriptToEvaluateOnNewDocument", { source: "Math.random = () => 0;" });
   await send("Page.navigate", { url: URL_ });
-  await until(`!document.getElementById("welcome").hidden`, 5000, "the welcome screen");
-  check("first visit shows the welcome", await js(`!document.getElementById("welcome").hidden && document.getElementById("practice").hidden`));
-  await shot("1-welcome");
-  await js(`document.getElementById("welcome-pick").click()`);
+  await until(`!document.getElementById("home").hidden`, 5000, "the main page");
+  check("first visit shows the main page", await js(`!document.getElementById("home").hidden && document.getElementById("practice").hidden`));
+  await sleep(2500); await shot("1-home");
+  await js(`document.getElementById("home-go").click()`);
   await sleep(300); await shot("2-picker");
   check("picker lists 75 languages", (await js(`document.querySelectorAll("#lang-list button").length`)) === 75);
   await js(`document.querySelector('#lang-list button[data-id="${id}"]').click()`);
@@ -96,6 +96,11 @@ try {
   console.log("     figures:", await js(`document.querySelector(".stats").innerText.replace(/\\n+/g, " ")`));
   await key(" ", "Space", 32);
   check("Space stops", await until(`!window.sayline.state.listening`, 3000, "stop"));
+  await js(`document.getElementById("brand").click()`);
+  check("the name goes to the main page, which offers to continue", await js(`!document.getElementById("home").hidden && document.getElementById("home-go").textContent.startsWith("Continue with")`));
+  await shot("6a-home-again");
+  await js(`document.getElementById("home-go").click()`);
+  check("and back to the same sentence", await js(`!document.getElementById("practice").hidden && !!window.sayline.state.sentence`));
   await js(`document.getElementById("k-reset").click()`);
   check("Start over asks first", (await js(`document.getElementById("s-today").textContent`)) === "3 / 20" && (await js(`document.getElementById("k-reset").textContent`)).includes("Clear"));
   await shot("6b-start-over");

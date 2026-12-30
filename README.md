@@ -1,3 +1,5 @@
+<img src="logo.svg" width="56" alt="">
+
 # Sayline
 
 Learn to speak a language by reading it aloud. A sentence appears, you say it, and each word turns green when you
@@ -48,6 +50,7 @@ page, set `<meta name="sayline-models" content="https://…/models/">`.
 ```bash
 python3 tools/build_data.py <folder with Tatoeba's exports> <Unihan_Readings.txt>
 node tools/verify-data.mjs       # macOS: needs `say` and ffmpeg
+python3 tools/clean_data.py      # only after the block list in build_data.py changed: drops what it now catches
 ```
 
 The first picks short sentences in the language's own script that have an English translation, in five levels
@@ -78,3 +81,4 @@ missing for languages your system has no voice for.
 - `data/*.json`: sentences and translations from Tatoeba, CC BY 2.0 FR. Each sentence keeps its Tatoeba number
   (the page links to it).
 - `data/sound-*.json`: readings from the Unicode Han Database, Unicode License v3.
+- `fonts/InterVariable.woff2`: Inter, SIL Open Font License 1.1 (`fonts/LICENSE-Inter.txt`).

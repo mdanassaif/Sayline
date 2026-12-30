@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128" role="img" aria-label="Sayline">
+  <rect width="32" height="32" rx="7" fill="#151514"/>
+  <g transform="translate(4 4.2)">
+    <path d="M7 3.5h10a4.5 4.5 0 0 1 4.5 4.5v4.5A4.5 4.5 0 0 1 17 17h-5.2L7 21.2V17a4.5 4.5 0 0 1-4.5-4.5V8A4.5 4.5 0 0 1 7 3.5z" fill="#edebe6"/>
+    <path d="M7.8 10.25h8.4" fill="none" stroke="#2c7a48" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

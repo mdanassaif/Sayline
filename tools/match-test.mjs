@@ -44,6 +44,27 @@ t("Chinese same sound", "zh", "她是老师", "他是老师", "1111", { chars: t
 t("Thai", "th", "ฉันรักคุณ", "ฉันรักคุณ", "111111", { chars: true });
 t("Japanese reading", "ja", "私は学生です。", "わたしはがくせいです", "11111-", { chars: true, reading: "[私|わたし]は[学生|がく|せい]です。" });
 t("Japanese katakana", "ja", "トムは行く", "とむはいく", "11111", { chars: true, reading: "トムは[行|い]く" });
+// extra: said inside the sentence without being part of it. It still passes: the page shows it and waits.
+function x(name, lang, target, heard, want, { live = false, chars = false } = {}) {
+  const words = chars ? C(heard) : W(heard);
+  const r = judge(prepare(target, lang), words, null, live);
+  const got = words.filter((w, i) => r.extra[i]).map(w => w.text).join(" ");
+  const good = got === want && (live ? r.done : passes(r));
+  if (!good) fails++;
+  console.log(good ? "ok  " : "FAIL", ("extra: " + name).padEnd(34), `[${got}]`, good ? "" : `(want [${want}], ${r.right}/${r.total})`);
+}
+x("Chinese negation", "zh", "我喜欢兔子", "我不喜欢兔子", "不", { chars: true });
+x("Chinese, guessed ahead", "zh", "我喜欢兔子", "我不喜欢兔子的朋友", "不", { chars: true, live: true });
+x("Chinese clean, guessed ahead", "zh", "我喜欢兔子", "我喜欢兔子的朋友", "", { chars: true, live: true });
+x("Chinese clean, more after", "zh", "我喜欢兔子", "我喜欢兔子对不对", "", { chars: true });
+x("a word inside", "en", "I walk to work", "I walk fast to work", "fast");
+x("a word inside, live", "en", "I walk to work", "I walk fast to work", "fast", { live: true });
+x("false start", "en", "I walk to work", "I want I walk to work", "");
+x("something after", "en", "I walk to work", "I walk to work okay next", "");
+x("said twice", "en", "I walk to work", "I walk to walk. I walk to work.", "");
+x("exact", "en", "I walk to work", "I walk to work", "");
+x("split differently", "en", "I like ice cream", "I like icecream", "");
+x("a wrong word is not extra", "en", "one two three four five six seven", "one two three floor five six seven", "");
 const r = judge(prepare("one two three four five six seven", "en"), W("one two three four five six heaven"));
 console.log(passes(r) ? "ok  " : "FAIL", "7 words, 1 wrong passes"); if (!passes(r)) fails++;
 const r2 = judge(prepare("one two three four five", "en"), W("one two three four hive"));

@@ -30,6 +30,8 @@ page, set `<meta name="sayline-models" content="https://…/models/">`.
   are read the same count as the same; Japanese is compared by its reading, which is shown over the kanji.
 - A sentence passes when at least 85% of it was understood: every word of a short one, all but one of a longer
   one.
+- A word said inside the sentence that isn't in it ("I don't like it" for "I like it") doesn't fail it, since
+  recognisers add words of their own. It is shown in red under the sentence, which then stays a little longer.
 - Eight of the last ten sentences understood at the first try opens the next level (longer sentences). A
   sentence missed at the first try comes back a few sentences later.
 - Progress is kept in the browser (`localStorage`), per language.

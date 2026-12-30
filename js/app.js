@@ -9,6 +9,7 @@ const WINDOW = 10;   // the last sentences at a level that count toward the next
 const NEED = 8;      // of them understood at the first try: the next level opens
 const AGAIN = 3;     // a sentence missed at the first try comes back after this many others
 const PAUSE = 900;   // ms a finished sentence stays before the next (the microphone is not heard meanwhile)
+const LOOK = 2800;   // ms it stays when something more was heard inside it, long enough to read what
 const touch = matchMedia("(pointer: coarse)").matches;
 
 const store = {
@@ -141,10 +142,29 @@ function passed(words, r) {
   save();
   paint(r.ok, true);
   $("sentence").classList.add("passed");
-  $("heard").hidden = true;
-  status(up ? `Level ${P.level + 1}: longer sentences.` : "Understood.", listening);
+  // a word that isn't in the sentence was said inside it ("I don't like" for "I like"): understood, but shown
+  const more = r.extra.some(Boolean);
+  if (more) {
+    // the sentence as it was heard: without a false start before it, or what the recogniser guessed after it
+    const a = r.heard.indexOf("ok"), b = r.heard.lastIndexOf("ok");
+    showHeard(a < 0 ? words : words.slice(a, b + 1), i => r.extra[a < 0 ? i : a + i] ? "bad" : "ok");
+  } else $("heard").hidden = true;
+  const note = more ? "Understood, but more was heard than is written." : "Understood.";
+  status(up ? `Level ${P.level + 1}: longer sentences.` : note, listening);
   stats();
-  timer = setTimeout(() => { next(); if (listening) listen(); else idle(); }, up ? PAUSE * 2 : PAUSE);
+  timer = setTimeout(() => { next(); if (listening) listen(); else idle(); }, Math.max(up ? PAUSE * 2 : PAUSE, more ? LOOK : 0));
+}
+
+// what was heard, under the sentence. mark(i): "ok" | "bad" (not what the sentence has) | "out" (said outside it)
+function showHeard(words, mark) {
+  const el = $("heard");
+  el.hidden = false; el.dir = lang.rtl ? "rtl" : "ltr";
+  el.replaceChildren("Heard: ");
+  words.forEach((w, i) => {
+    if (i && !w.join) el.append(" ");
+    const m = mark(i), s = document.createElement(m === "bad" ? "b" : m === "out" ? "em" : "span");
+    s.textContent = w.text; el.append(s);
+  });
 }
 
 function missed(words, r) {
@@ -152,14 +172,7 @@ function missed(words, r) {
   cur.tries++;
   save(); stats();
   paint(r.ok, true);
-  const el = $("heard");
-  el.hidden = false; el.dir = lang.rtl ? "rtl" : "ltr";
-  el.replaceChildren("Heard: ");
-  words.forEach((w, i) => {
-    if (i && !w.join) el.append(" ");
-    const s = document.createElement(r.heard[i] === "bad" ? "b" : r.heard[i] === "out" ? "em" : "span");
-    s.textContent = w.text; el.append(s);
-  });
+  showHeard(words, i => r.heard[i]);
   status(cur.tries >= 3 ? (canSpeak() ? "Listen to it, or skip this one." : "Try once more, or skip this one.") : "Not quite. Say it again.", true);
 }
 

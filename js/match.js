@@ -84,7 +84,8 @@ export function heardRow(words, lang) {
 // same(x, y): the two letters sound the same. live: the speaker may still be going, so the sentence is judged only
 // as far as what was heard last reaches.
 // Returns { at: per letter of a, the letter of b it was heard as (-1: not heard), reached: letters of a judged,
-//           bad: per letter of b (true: not what the sentence has there), start, end: the part of b that was aligned }
+//           bad: per letter of b (true: not what the sentence has there), added: per letter of b (true: heard where
+//           the sentence has nothing at all), start, end: the part of b that was aligned }
 function align(a, b, same, live) {
   const n = a.length, m = b.length, W = m + 1;
   const S = new Float32Array((n + 1) * W);  // row 0 stays 0: what was said before the sentence is free
@@ -99,23 +100,25 @@ function align(a, b, same, live) {
   if (live) { for (let k = n - 1; k >= 0; k--) if (S[k * W + m] > S[i * W + m]) i = k; }
   else for (let k = m - 1; k >= 0; k--) if (S[n * W + k] > S[n * W + j]) j = k;
   const reached = i, end = j;
-  const at = new Array(n).fill(-1), bad = new Array(m).fill(false);
+  const at = new Array(n).fill(-1), bad = new Array(m).fill(false), added = new Array(m).fill(false);
   while (i > 0) {
     const d = S[i * W + j];
     if (j > 0 && d === S[(i - 1) * W + j - 1] + pair(a[i - 1], b[j - 1])) {
       if (pair(a[i - 1], b[j - 1]) > 0) at[i - 1] = j - 1; else bad[j - 1] = true;
       i--; j--;
     } else if (j > 0 && d === S[i * W + j - 1] - 1) {
-      if (b[j - 1] !== SP) bad[j - 1] = true;
+      if (b[j - 1] !== SP) bad[j - 1] = added[j - 1] = true;
       j--;
     } else i--;
   }
-  return { at, reached, bad, start: j, end };
+  return { at, reached, bad, added, start: j, end };
 }
 
 // Judges an attempt. target: from prepare(); words: what was heard; same: optional sound equality.
 // -> { ok: per unit (true, false, or null: not reached yet / nothing to say), right, total, done (all right),
-//      heard: per heard word "ok" | "bad" | "out" (said outside the sentence) }
+//      heard: per heard word "ok" | "bad" | "out" (said outside the sentence),
+//      extra: per heard word, true when it was said inside the sentence without being part of it ("not" in
+//             "I do not like it" for "I do like it"). It costs nothing here: the page shows it. }
 export function judge(target, words, same, live = false) {
   const h = heardRow(words, target.lang), b = h.row;
   const al = align(target.row, b, same, live);
@@ -144,7 +147,18 @@ export function judge(target, words, same, live = false) {
     if (wi < 0 || k < al.start || k >= al.end) return;
     if (al.bad[k]) heard[wi] = "bad"; else if (heard[wi] === "out") heard[wi] = "ok";
   });
-  return { ok, right, total, done: total > 0 && right === total, heard };
+  // extra: between the first and the last letter that was understood (what comes before or after is a false start,
+  // or the recogniser guessing ahead), a word none of whose letters is the sentence's; where words aren't spaced,
+  // a character
+  const lit = al.at.filter(x => x >= 0), lo = lit[0], hi = lit[lit.length - 1];
+  const size = words.map(() => 0), more = words.map(() => 0);
+  h.of.forEach((wi, k) => {
+    if (wi < 0) return;
+    size[wi]++;
+    if (al.added[k] && k > lo && k < hi) more[wi]++;
+  });
+  const extra = words.map((_, i) => more[i] > 0 && (!spaced || more[i] === size[i]));
+  return { ok, right, total, done: total > 0 && right === total, heard, extra };
 }
 
 // An attempt passes when at least this share of the sentence was understood: every word of a short sentence,

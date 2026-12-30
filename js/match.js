@@ -9,6 +9,7 @@
 
 const SP = " ";
 const KEEP = /[\p{L}\p{N}\p{M}]/u;
+const MARK = /\p{M}/u;
 // marks that are optional in writing (Arabic harakat and tatweel, Hebrew niqqud) and joiners
 const OPTIONAL = /[\u064B-\u065F\u0670\u0640\u0591-\u05C7\u200C\u200D\u00AD]/g;
 // Arabic-script letters that are written either way
@@ -149,11 +150,11 @@ export function judge(target, words, same, live = false) {
   });
   // extra: between the first and the last letter that was understood (what comes before or after is a false start,
   // or the recogniser guessing ahead), a word none of whose letters is the sentence's; where words aren't spaced,
-  // a character
+  // a character. A mark on its own (a tone mark the recogniser wrote and the sentence doesn't) is not a word.
   const lit = al.at.filter(x => x >= 0), lo = lit[0], hi = lit[lit.length - 1];
   const size = words.map(() => 0), more = words.map(() => 0);
   h.of.forEach((wi, k) => {
-    if (wi < 0) return;
+    if (wi < 0 || MARK.test(b[k])) return;
     size[wi]++;
     if (al.added[k] && k > lo && k < hi) more[wi]++;
   });

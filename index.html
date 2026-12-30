@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayline — learn to speak by reading aloud</title>
+<meta name="description" content="Read a sentence aloud in any of 75 languages. Each word turns green when you are understood. Runs in your browser: your voice never leaves your device.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151514'/%3E%3Cpath d='M8 21.5h16v2.2H8zM8 9h2.4v9H8zm4.5 3h2.4v6h-2.4zm4.5-4h2.4v10H17zm4.5 5h2.4v5h-2.4z' fill='%23ecebe7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./">Sayline</a>
+  <button id="lang-btn" class="quiet" type="button" aria-haspopup="dialog"><span id="lang-name">Choose a language</span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</header>
+
+<main id="practice" hidden>
+  <dl class="stats" aria-label="Your progress">
+    <div><dt>Understood</dt><dd id="s-acc">–</dd></div>
+    <div><dt>Pace</dt><dd id="s-pace">–</dd></div>
+    <div><dt>Streak</dt><dd id="s-streak">0</dd></div>
+    <div><dt>Today</dt><dd id="s-today">0 / 20</dd></div>
+    <div class="level"><dt><button id="lv-down" class="step" type="button" aria-label="Easier">−</button><span id="lv-name">Level 1</span><button id="lv-up" class="step" type="button" aria-label="Harder">+</button></dt><dd id="lv-bar" aria-label="Progress to the next level"></dd></div>
+  </dl>
+
+  <p id="sentence" aria-live="off"></p>
+  <p id="meaning"></p>
+  <p id="heard" hidden></p>
+
+  <div class="foot">
+    <p id="status"><span id="meter" aria-hidden="true"><i></i></span><span id="status-text" role="status"></span></p>
+    <div id="dl" hidden><i></i></div>
+    <div class="keys">
+      <button id="k-mic" type="button"><kbd>Space</kbd><span>Start</span></button>
+      <button id="k-listen" type="button"><kbd>L</kbd><span>Listen</span></button>
+      <button id="k-skip" type="button"><kbd>→</kbd><span>Skip</span></button>
+      <button id="k-meaning" type="button"><kbd>M</kbd><span>Meaning</span></button>
+      <button id="k-reset" type="button"><span>Start over</span></button>
+    </div>
+  </div>
+</main>
+
+<main id="welcome" hidden>
+  <h1>Learn to speak by reading aloud.</h1>
+  <p class="lead">Pick one of 75 languages. A sentence appears, you read it out, and each word turns green when you are understood. It listens in this page — your voice never leaves your device.</p>
+  <button id="welcome-pick" class="primary" type="button">Choose a language</button>
+</main>
+
+<footer>
+  <span>Sentences from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)<span id="source-wrap" hidden> · <a id="source" target="_blank" rel="noopener">this one</a></span></span>
+  <span>Listening by <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">tinyasr</a>, on your device</span>
+</footer>
+
+<dialog id="picker" aria-label="Choose a language">
+  <div class="picker-head">
+    <input id="search" type="search" placeholder="Search 75 languages" autocomplete="off" spellcheck="false" aria-label="Search languages">
+    <button id="picker-close" class="quiet" type="button" aria-label="Close">Esc</button>
+  </div>
+  <ul id="lang-list"></ul>
+  <p class="picker-note">Each language downloads its listener once (about 32 MB) and then works offline.</p>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

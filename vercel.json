@@ -27,7 +27,7 @@
       ]
     },
     {
-      "source": "/((?!fonts/|images/|voice/|sw\\.js).*)",
+      "source": "/((?!api/|fonts/|images/|voice/|sw\\.js).*)",
       "headers": [
         {
           "key": "Cache-Control",

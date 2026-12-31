@@ -2,12 +2,12 @@
 // almost nothing. What is kept is used without asking again; the two stamps below change with the files (run
 // `node tools/stamp.mjs` before publishing), and a new stamp makes the browser fetch them anew.
 // The listening models are kept by js/engine.js instead.
-const PAGE = "sayline-page-ac01b3ad";     // the page itself
-const THINGS = "sayline-things-4f4d859b"; // sentences, recogniser, fonts, pictures: kept once they were used
+const PAGE = "sayline-page-490e83ef";     // the page itself
+const THINGS = "sayline-things-2cee7d42"; // sentences, recogniser, fonts, pictures: kept once they were used
 const VOICE = "sayline-voice-1";          // recordings: a file never changes
 const SHELL = ["./", "app.css", "icons.svg", "logo.svg", "manifest.webmanifest", "js/app.js", "js/engine.js", "js/langs.js", "js/match.js", "js/line.js", "js/progress.js", "voice/index.json"];
 const base = new URL("./", self.location).href;
-const ours = url => url.startsWith(base) && !url.startsWith(base + "models/") && !url.endsWith("/sw.js");
+const ours = url => url.startsWith(base) && !url.startsWith(base + "models/") && !url.startsWith(base + "api/") && !url.endsWith("/sw.js");
 const place = url => url.endsWith(".ogg") ? VOICE : /\/(data|engine|fonts|images)\//.test(url) ? THINGS : PAGE;
 const local = /^(localhost|127\.0\.0\.1)$/.test(self.location.hostname);  // while working on it, always the newest file
 

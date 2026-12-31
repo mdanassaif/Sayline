@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { createReadStream, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { GET as stars } from "./api/stars.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.argv[2] || 4173;
@@ -11,8 +12,9 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
   ".css": "text/css; charset=utf-8", ".webmanifest": "application/manifest+json", ".json": "application/json; charset=utf-8", ".wasm": "application/wasm",
   ".gz": "application/gzip", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".ogg": "audio/ogg", ".avif": "image/avif", ".webp": "image/webp", ".ico": "image/x-icon" };
 
-createServer((req, res) => {
+createServer(async (req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  if (p === "/api/stars") { const r = await stars(); res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(await r.text()); }
   if (p.endsWith("/")) p += "index.html";
   const file = path.join(ROOT, path.normalize(p));
   let st;

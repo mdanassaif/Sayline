@@ -666,6 +666,16 @@ $("no-count").onclick = e => { e.preventDefault(); try { localStorage.setItem("_
 $("credits-link").onclick = e => { e.preventDefault(); go("help"); $("credits").scrollIntoView(); };
 $("brand").onclick = e => { e.preventDefault(); go("home"); };
 
+// ---------- stars on GitHub ----------
+// The last known number at once, then today's. Without either there is only the link.
+function stars(n) {
+  if (!Number.isInteger(n)) return;
+  const text = n < 1000 ? n : (n / 1000).toFixed(n < 10000 ? 1 : 0) + "k";
+  for (const b of document.querySelectorAll(".stars .count")) { b.lastElementChild.textContent = text; b.hidden = false; }
+}
+stars(store.get("stars", null));
+fetch("api/stars").then(r => r.json()).then(d => { if (Number.isInteger(d.stars)) { stars(d.stars); store.set("stars", d.stars); } }).catch(() => {});
+
 // ---------- offline ----------
 // The service worker keeps the page's own files; the models are kept by engine.js. What was loaded before the
 // worker was there is handed to it once a language is ready.

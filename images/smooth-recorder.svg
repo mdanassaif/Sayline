@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="68" viewBox="0 0 72 68">
+<defs>
+<radialGradient id="ob" cx=".34" cy=".26" r=".86"><stop offset="0" stop-color="#8EA3FF"/><stop offset=".45" stop-color="#3D57F2"/><stop offset="1" stop-color="#1420B4"/></radialGradient>
+<radialGradient id="og" cx=".3" cy=".2" r=".42"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="or" cx=".66" cy=".98" r=".5"><stop offset="0" stop-color="#9FD0FF" stop-opacity=".6"/><stop offset="1" stop-color="#9FD0FF" stop-opacity="0"/></radialGradient>
+<linearGradient id="ot" x1="12" y1="54" x2="46" y2="16" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".5" stop-color="#fff"/></linearGradient>
+<radialGradient id="ow" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#DDE2F2"/></radialGradient>
+<radialGradient id="od" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FF8D7E"/><stop offset=".5" stop-color="#F23A31"/><stop offset="1" stop-color="#C41D1A"/></radialGradient>
+<filter id="os" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="-1" dy="2.2" stdDeviation="2" flood-color="#0A1270" flood-opacity=".45"/></filter>
+<clipPath id="oc"><circle cx="30" cy="38" r="28"/></clipPath>
+</defs>
+<circle cx="30" cy="38" r="28" fill="url(#ob)"/>
+<circle cx="30" cy="38" r="28" fill="url(#or)"/>
+<path clip-path="url(#oc)" d="M9 57C11 41 24 20 44 12L52 32C36 33.5 20 42 9 57z" fill="url(#ot)"/>
+<circle cx="30" cy="38" r="28" fill="url(#og)"/>
+<g filter="url(#os)"><circle cx="50" cy="20" r="12.5" fill="url(#ow)"/></g>
+<circle cx="50" cy="20" r="8.2" fill="url(#od)"/>
+<ellipse cx="47.2" cy="16.8" rx="2.6" ry="1.8" fill="#fff" fill-opacity=".45" transform="rotate(-30 47.2 16.800)"/>
+</svg>

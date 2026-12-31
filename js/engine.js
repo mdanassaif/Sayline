@@ -1,5 +1,5 @@
 // The listener: the recogniser's worker, its model files (downloaded once, kept by the browser), and the microphone.
-import { MODEL_BASE } from "./langs.js";
+import { MODEL_BASES } from "./langs.js";
 
 const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === "function" ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); };
@@ -18,7 +18,7 @@ function boot() {
   return booting ||= (async () => {
     const [wasm, vad, mt, helper] = await Promise.all([
       pick("tinyasr"),
-      get(MODEL_BASE + "silero_vad.onnx.gz").then(gunzip),
+      modelBytes("silero_vad.onnx"),
       threads > 1 ? pick("tinyasr-mt").catch(() => null) : null,
       threads > 1 ? fetch("engine/asr-helper.js").then(r => r.text()) : null,
     ]);
@@ -39,13 +39,14 @@ function boot() {
 
 // The model file, from the browser's own store when it has it. progress(got, total) in bytes.
 async function modelBytes(file, progress) {
-  const url = MODEL_BASE + file + ".gz";
+  const url = MODEL_BASES[0] + file + ".gz";  // also its name in the store, wherever it came from
   let cache = null;
   try { cache = await caches.open("sayline-models-1"); } catch {}
   const hit = cache && await cache.match(url);
   if (hit) return gunzip(await hit.arrayBuffer());
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  let r;
+  for (const base of MODEL_BASES) { r = await fetch(base + file + ".gz"); if (r.ok) break; }
+  if (!r.ok) throw new Error(`${file}: ${r.status}`);
   const total = +r.headers.get("content-length") || 34e6, rd = r.body.getReader(), parts = [];
   for (let got = 0; ;) {
     const { done, value } = await rd.read();

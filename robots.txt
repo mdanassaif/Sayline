@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /voice/
+Disallow: /data/
+Disallow: /engine/
+Allow: /

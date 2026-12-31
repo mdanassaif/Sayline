@@ -1,28 +1,67 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sayline — learn to speak by reading aloud</title>
-<meta name="description" content="Read a sentence aloud in any of 75 languages. Each word turns green when you are understood. Runs in your browser: your voice never leaves your device.">
-<meta name="color-scheme" content="dark light">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151514'/%3E%3Cg transform='translate(4 4.2)'%3E%3Cpath d='M7 3.5h10a4.5 4.5 0 0 1 4.5 4.5v4.5A4.5 4.5 0 0 1 17 17h-5.2L7 21.2V17a4.5 4.5 0 0 1-4.5-4.5V8A4.5 4.5 0 0 1 7 3.5z' fill='%23edebe6'/%3E%3Cpath d='M7.8 10.25h8.4' fill='none' stroke='%232c7a48' stroke-width='2.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="description" content="Read a sentence aloud in any of 75 languages. Each word lights up when you are understood. Runs in your browser: your voice never leaves your device.">
+<meta property="og:title" content="Sayline — learn to speak by reading aloud">
+<meta property="og:description" content="Read a sentence aloud in any of 75 languages. Each word lights up when you are understood. Free, no account, and your voice never leaves your device.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#141412">
+<script>
+  // the chosen look, before anything is drawn
+  try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem("sayline.theme")) || "dark"; document.documentElement.dataset.size = JSON.parse(localStorage.getItem("sayline.size")) || "m"; } catch {}
+</script>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/JetBrainsMono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
+<!-- counts visits; "crossorigin" is needed because of the headers in vercel.json -->
+<script defer crossorigin src="https://coolanalytics.dev/hb.js" data-site="fa8269ea619436eb2dbc635b"></script>
 </head>
 <body>
-<header>
-  <a class="brand" id="brand" href="./"><svg class="mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 3.5h10a4.5 4.5 0 0 1 4.5 4.5v4.5A4.5 4.5 0 0 1 17 17h-5.2L7 21.2V17a4.5 4.5 0 0 1-4.5-4.5V8A4.5 4.5 0 0 1 7 3.5z" fill="currentColor"/><path class="mark-line" d="M7.8 10.25h8.4" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg><span>Sayline</span></a>
-  <button id="lang-btn" class="quiet" type="button" aria-haspopup="dialog"><span id="lang-name">Choose a language</span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-</header>
+<aside id="side">
+  <a class="brand" id="brand" href="#home"><svg class="mark" viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path d="M7 3.5h10a4.5 4.5 0 0 1 4.5 4.5v4.5A4.5 4.5 0 0 1 17 17h-5.2L7 21.2V17a4.5 4.5 0 0 1-4.5-4.5V8A4.5 4.5 0 0 1 7 3.5z" fill="currentColor"/><path class="mark-line" d="M7.8 10.25h8.4" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg><span>Sayline</span></a>
+  <div class="look">
+    <button id="b-theme" class="icon" type="button" title="Dark or light" aria-label="Dark or light"><svg aria-hidden="true"><use href="icons.svg#sun-moon"/></svg></button>
+    <button id="b-size" class="icon" type="button" title="Text size" aria-label="Text size"><svg aria-hidden="true"><use href="icons.svg#a-large-small"/></svg></button>
+    <button id="b-full" class="icon" type="button" title="Full screen" aria-label="Full screen"><svg aria-hidden="true"><use href="icons.svg#maximize"/></svg></button>
+  </div>
+  <nav aria-label="Main">
+    <a href="#practice" data-view="practice"><svg aria-hidden="true"><use href="icons.svg#mic"/></svg><span>Practice</span></a>
+    <a href="#progress" data-view="progress"><svg aria-hidden="true"><use href="icons.svg#chart-column"/></svg><span>Progress</span></a>
+    <button id="lang-btn" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="icons.svg#languages"/></svg><span id="lang-name">Languages</span></button>
+    <a href="#help" data-view="help"><svg aria-hidden="true"><use href="icons.svg#circle-question-mark"/></svg><span>Help</span></a>
+    <button id="set-btn" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="icons.svg#settings"/></svg><span>Settings</span></button>
+  </nav>
+  <div class="links">
+    <p id="recent" hidden></p>
+    <a id="source" target="_blank" rel="noopener" hidden>This sentence on Tatoeba</a>
+    <span>Computer-made voice · <a id="credits-link" href="#help">Credits</a></span>
+  </div>
+</aside>
 
 <main id="practice" hidden>
-  <dl class="stats" aria-label="Your progress">
-    <div><dt>Understood</dt><dd id="s-acc">–</dd></div>
-    <div><dt>Pace</dt><dd id="s-pace">–</dd></div>
-    <div><dt>Streak</dt><dd id="s-streak">0</dd></div>
-    <div><dt>Today</dt><dd id="s-today">0 / 20</dd></div>
-    <div class="level"><dt><button id="lv-down" class="step" type="button" aria-label="Easier">−</button><span id="lv-name">Level 1</span><button id="lv-up" class="step" type="button" aria-label="Harder">+</button></dt><dd id="lv-bar" aria-label="Progress to the next level"></dd></div>
+  <dl class="panel" aria-label="Your progress">
+    <dt>Metrics</dt>
+    <dd class="metrics">
+      <span title="Words understood at the first try, over your last 50 sentences. In brackets: your last sentence against that."><i>Understood</i> <b id="s-acc">–</b> <small id="s-acc-d"></small></span>
+      <span title="How fast you read, over your last 20 sentences. In brackets: your last sentence against that."><i>Pace</i> <b id="s-pace">–</b> <small id="s-pace-d"></small></span>
+      <span title="Sentences in a row understood at the first try. In brackets: your best."><i>Streak</i> <b id="s-streak">0</b> <small id="s-best"></small></span>
+    </dd>
+    <dt>Levels</dt>
+    <dd id="levels" class="tiles"></dd>
+    <dt class="more">Next level</dt>
+    <dd class="to-next more"><span id="lv-bar" aria-hidden="true"></span><span id="lv-text"></span></dd>
+    <dt class="more">Hard words</dt>
+    <dd class="hard more"><span id="hard" class="tiles"></span><button id="focus" class="link" type="button" hidden>Practice these</button></dd>
+    <dt>Rhythm</dt>
+    <dd class="rhythm"><canvas id="line" role="img" aria-label="Above: the voice reading the sentence. Below: yours."></canvas></dd>
+    <dt>Daily goal</dt>
+    <dd class="goal"><b id="s-today">0 / 20</b><span id="goal-bar" aria-hidden="true"><i></i></span></dd>
   </dl>
 
   <p id="sentence" aria-live="off"></p>
@@ -33,42 +72,105 @@
     <p id="status"><span id="meter" aria-hidden="true"><i></i></span><span id="status-text" role="status"></span></p>
     <div id="dl" hidden><i></i></div>
     <div class="keys">
-      <button id="k-mic" type="button"><kbd>Space</kbd><span>Start</span></button>
-      <button id="k-listen" type="button"><kbd>L</kbd><span>Listen</span></button>
-      <button id="k-skip" type="button"><kbd>→</kbd><span>Skip</span></button>
-      <button id="k-meaning" type="button"><kbd>M</kbd><span>Meaning</span></button>
-      <button id="k-reset" type="button"><span>Start over</span></button>
+      <button id="k-mic" type="button"><svg aria-hidden="true"><use href="icons.svg#mic"/></svg><span>Start</span><kbd>Space</kbd></button>
+      <div class="set"><button id="k-listen" type="button"><svg aria-hidden="true"><use href="icons.svg#volume-2"/></svg><span>Listen</span><kbd>L</kbd></button><button id="k-slow" type="button"><svg aria-hidden="true"><use href="icons.svg#snail"/></svg><span>Slowly</span><kbd>S</kbd></button><button id="k-me" type="button" disabled><svg aria-hidden="true"><use href="icons.svg#audio-lines"/></svg><span>Hear me</span><kbd>H</kbd></button></div>
+      <div class="set"><button id="k-meaning" type="button"><svg aria-hidden="true"><use href="icons.svg#eye"/></svg><span>Meaning</span><kbd>M</kbd></button></div>
+      <div class="set"><button id="k-prev" type="button" disabled><svg aria-hidden="true"><use href="icons.svg#skip-back"/></svg><span>Back</span><kbd>←</kbd></button><button id="k-skip" type="button"><svg aria-hidden="true"><use href="icons.svg#skip-forward"/></svg><span>Skip</span><kbd>→</kbd></button></div>
     </div>
   </div>
 </main>
 
 <main id="home" hidden>
-  <h1 id="headline">Learn to speak by reading aloud.</h1>
-  <p class="lead">Pick one of 75 languages. A sentence appears, you read it out, and each word turns green when you are understood.</p>
-  <div class="go">
+  <div class="poster">
+    <picture><source type="image/avif" srcset="images/face.avif"><img src="images/face.webp" width="900" height="1004" alt=""></picture>
+    <h1 id="headline">Learn to speak by reading aloud.</h1>
+    <p class="lead">A sentence appears, you read it out, and each word lights up when you are understood.</p>
     <button id="home-go" class="primary" type="button">Choose a language</button>
-    <button id="home-pick" class="quiet" type="button" hidden>Choose another language</button>
   </div>
-  <p class="quick" id="quick"></p>
-  <dl class="points">
-    <div><dt>Private</dt><dd>It listens inside this page. Your voice is never uploaded, and there is no account.</dd></div>
-    <div><dt>75 languages</dt><dd>From Spanish and Hindi to Kazakh and Khmer. Each one downloads once, about 32 MB, then works offline.</dd></div>
-    <div><dt>Open source</dt><dd>Free to use and to change. The code is on <a href="https://github.com/mdanassaif/Sayline" target="_blank" rel="noopener">GitHub</a>.</dd></div>
+  <div id="quick"></div>
+  <dl class="panel points">
+    <dt>Private</dt><dd>It listens inside this page. Your voice is never uploaded, and there is no account.</dd>
+    <dt>Languages</dt><dd>75, from Spanish and Hindi to Kazakh and Khmer. Each one downloads once, about 35 MB, then works offline.</dd>
+    <dt>Free</dt><dd>Open source, to use and to change. The code is on <a href="https://github.com/mdanassaif/Sayline" target="_blank" rel="noopener">GitHub</a>.</dd>
+    <dt>Read</dt><dd><a href="article.html">How to practice speaking a language by yourself</a></dd>
   </dl>
 </main>
 
-<footer>
-  <span>Sentences from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)<span id="source-wrap" hidden> · <a id="source" target="_blank" rel="noopener">this one</a></span></span>
-  <span>Listening by <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">tinyasr</a>, on your device</span>
-</footer>
+<main id="progress" class="page" hidden>
+  <h1>Progress in <span id="p-lang"></span></h1>
+  <dl class="figures" id="p-figures"></dl>
+  <section>
+    <h2>Sentences a day, last 30 days</h2>
+    <div id="chart"></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table id="chart-table"></table></div></details>
+  </section>
+  <section>
+    <h2>Hard words</h2>
+    <p id="p-hard-note" class="note"></p>
+    <div id="p-hard" class="tiles"></div>
+    <button id="p-focus" class="primary" type="button" hidden>Practice these</button>
+  </section>
+  <section>
+    <h2>Your languages</h2>
+    <div class="scroll"><table id="p-langs"></table></div>
+  </section>
+  <section class="danger"><button id="k-reset" class="link" type="button"><span>Start over</span></button></section>
+</main>
+
+<main id="help" class="page" hidden>
+  <h1>How it works</h1>
+  <ol class="steps">
+    <li>Press <kbd>Space</kbd> or tap Start, and allow the microphone.</li>
+    <li>Read the sentence aloud. Words light up as they are understood, and the line under a word shows where you are.</li>
+    <li>When you are understood, the next sentence comes by itself. If not, the missed words turn red and you say it again.</li>
+  </ol>
+  <h2>Rhythm</h2>
+  <p>Above the line is the sentence as the recorded voice says it: high where it is loud, flat where it pauses. Your voice grows below it. They don't have to match, but where they differ most, listen again. Languages without a recording show only yours.</p>
+  <h2>Levels</h2>
+  <p>Understand 8 of your last 10 sentences at the first try and the next level opens, with longer sentences. You can also click any level to jump to it.</p>
+  <h2>Hard words</h2>
+  <p>A word you miss at the first try is kept as a hard word until you have got it right a few times. "Practice these" gives you only sentences with those words in them.</p>
+  <h2>Keys</h2>
+  <dl class="keylist">
+    <dt><kbd>Space</kbd></dt><dd>Start or stop listening</dd>
+    <dt><kbd>L</kbd></dt><dd>Hear the sentence. Click a word to hear only that word.</dd>
+    <dt><kbd>S</kbd></dt><dd>Hear it slowly</dd>
+    <dt><kbd>H</kbd></dt><dd>Hear me: your last try, played back</dd>
+    <dt><kbd>M</kbd></dt><dd>Show or hide the meaning</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous or next sentence</dd>
+  </dl>
+  <h2>Good to know</h2>
+  <p>Sayline tells you whether you were understood, not how good your accent is, and it is sometimes wrong in both directions. "Listen" plays a computer-made recording where there is one: in English so far, with more languages on the way. For the others, and for single words, it uses the voices installed on your device, if there is one.</p>
+  <p>Your voice and your progress stay on this device. Clearing this site's data in your browser clears your progress too.</p>
+  <p>The site does count its visits: the page, where you came from, your browser's language and screen width, and a random number to tell visitors apart. Never your voice, or what you read. <a href="#hb-ignore" id="no-count">Don't count me</a></p>
+  <h2 id="credits">Credits</h2>
+  <dl class="keylist credits">
+    <dt>Sentences</dt><dd><a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a>, <a href="https://creativecommons.org/licenses/by/2.0/fr/deed.en" target="_blank" rel="noopener">CC BY 2.0 FR</a></dd>
+    <dt>Voice</dt><dd><a href="https://huggingface.co/Supertone/supertonic-3" target="_blank" rel="noopener">Supertonic</a>. It is a computer's, not a person's.</dd>
+    <dt>Listening</dt><dd><a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">tinyasr</a></dd>
+    <dt>Portrait</dt><dd>Rembrandt, 1630. National Gallery of Art, public domain.</dd>
+    <dt>Code</dt><dd><a href="https://github.com/mdanassaif/Sayline" target="_blank" rel="noopener">GitHub</a>, MIT</dd>
+  </dl>
+</main>
 
 <dialog id="picker" aria-label="Choose a language">
   <div class="picker-head">
-    <input id="search" type="search" placeholder="Search 75 languages" autocomplete="off" spellcheck="false" aria-label="Search languages">
-    <button id="picker-close" class="quiet" type="button" aria-label="Close">Esc</button>
+    <input id="search" type="search" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search languages">
+    <button id="picker-close" class="icon" type="button" aria-label="Close"><svg aria-hidden="true"><use href="icons.svg#x"/></svg></button>
   </div>
   <ul id="lang-list"></ul>
-  <p class="picker-note">Each language downloads its listener once (about 32 MB) and then works offline.</p>
+  <p id="picker-note" class="picker-note">Each language downloads its listener once (about 35 MB) and then works offline.</p>
+</dialog>
+
+<dialog id="settings" aria-label="Settings" tabindex="-1">
+  <div class="picker-head"><h2>Settings</h2><button id="settings-close" class="icon" type="button" aria-label="Close"><svg aria-hidden="true"><use href="icons.svg#x"/></svg></button></div>
+  <form class="fields">
+    <fieldset id="o-goal"><legend>Daily goal</legend><div class="tiles"><label class="tile"><input type="radio" name="goal" value="5">5</label><label class="tile"><input type="radio" name="goal" value="10">10</label><label class="tile"><input type="radio" name="goal" value="20">20</label><label class="tile"><input type="radio" name="goal" value="30">30</label><label class="tile"><input type="radio" name="goal" value="50">50</label><span>sentences</span></div></fieldset>
+    <fieldset id="o-auto"><legend>Next sentence</legend><div class="tiles"><label class="tile"><input type="radio" name="auto" value="true">By itself</label><label class="tile"><input type="radio" name="auto" value="false">When I press →</label></div></fieldset>
+    <fieldset id="o-meaning"><legend>Meaning</legend><div class="tiles"><label class="tile"><input type="radio" name="meaning" value="true">Shown</label><label class="tile"><input type="radio" name="meaning" value="false">Hidden</label></div></fieldset>
+    <fieldset id="o-theme"><legend>Look</legend><div class="tiles"><label class="tile"><input type="radio" name="theme" value="dark">Dark</label><label class="tile"><input type="radio" name="theme" value="light">Light</label><label class="tile"><input type="radio" name="theme" value="auto">As my device</label></div></fieldset>
+    <fieldset id="o-size"><legend>Text size</legend><div class="tiles"><label class="tile"><input type="radio" name="size" value="s">Small</label><label class="tile"><input type="radio" name="size" value="m">Medium</label><label class="tile"><input type="radio" name="size" value="l">Large</label></div></fieldset>
+  </form>
 </dialog>
 
 <script type="module" src="js/app.js"></script>

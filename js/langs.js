@@ -80,16 +80,19 @@ const T = [
 const RTL = new Set(["ar", "fa", "ur", "he", "ckb"]);
 // Han characters read the same count as the same: these have a sound table (data/sound-<id>.json)
 const SOUND = new Set(["zh", "yue"]);
+// letters of these are missing from the reading typeface (JetBrains Mono): set in Inter or the system's
+const PLAIN = new Set(["ba", "hy", "ka", "kk", "ky", "tg", "tt"]);
 
 export const LANGS = T.map(([id, name, own, model, code, voice]) => ({
-  id, name, own, model: model + ".tzf", code, voice, rtl: RTL.has(id), sound: SOUND.has(id),
+  id, name, own, model: model + ".tzf", code, voice, rtl: RTL.has(id), sound: SOUND.has(id), plain: PLAIN.has(id),
 }));
 // when English is the language learned, its meaning line can be in one of these (tools/build_data.py writes them)
 export const MEANING_LANGS = ["hi", "es", "pt", "ru", "ar", "zh", "fr", "de", "ja", "id", "tr", "ur", "bn", "vi", "ko", "it",
   "fa", "pl", "uk", "nl", "mr", "ta", "te", "th"];
 export const langById = id => LANGS.find(l => l.id === id) || null;
 
-// Where the model files are. Next to the page by default; set window.SAYLINE_MODELS before the app loads (or the
-// meta tag "sayline-models") to serve them from a bucket instead.
-export const MODEL_BASE = (typeof window !== "undefined" && (window.SAYLINE_MODELS
-  || document.querySelector('meta[name="sayline-models"]')?.content)) || "models/";
+// Where the model files are: next to the page when they are there, else where tinyasr publishes them (at the commit
+// the bundled engine/*.wasm was built from). The meta tag "sayline-models" names another place, such as a bucket.
+export const MODELS_FROM = "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/";
+const own = typeof document !== "undefined" && document.querySelector('meta[name="sayline-models"]')?.content;
+export const MODEL_BASES = own ? [own] : ["models/", MODELS_FROM];

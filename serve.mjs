@@ -8,8 +8,8 @@ import path from "node:path";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.argv[2] || 4173;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".wasm": "application/wasm",
-  ".gz": "application/gzip", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".ico": "image/x-icon" };
+  ".css": "text/css; charset=utf-8", ".webmanifest": "application/manifest+json", ".json": "application/json; charset=utf-8", ".wasm": "application/wasm",
+  ".gz": "application/gzip", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".ogg": "audio/ogg", ".avif": "image/avif", ".webp": "image/webp", ".ico": "image/x-icon" };
 
 createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);

@@ -35,7 +35,7 @@ const port = 9300 + Math.floor(Math.random() * 500);
 const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(work, "profile")}`,
   "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${wav}%noloop`,
   "--disable-features=AudioServiceSandbox",  // lets the audio service read the recording
-  "--window-size=1440,900", "--hide-scrollbars", "--no-first-run", "about:blank"], { stdio: "ignore" });
+  "--window-size=1440,1000", "--hide-scrollbars", "--no-first-run", "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0;
 const check = (name, ok, extra = "") => { if (!ok) fails++; console.log(ok ? "ok  " : "FAIL", name, extra); };
@@ -65,7 +65,7 @@ try {
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
   await send("Page.addScriptToEvaluateOnNewDocument", { source: "Math.random = () => 0;" });
   await send("Page.navigate", { url: URL_ });
-  await until(`!document.getElementById("home").hidden`, 5000, "the main page");
+  await until(`document.getElementById("home")?.hidden === false && !!window.sayline`, 15000, "the main page");  // not there until the page has loaded
   check("first visit shows the main page", await js(`!document.getElementById("home").hidden && document.getElementById("practice").hidden`));
   await sleep(2500); await shot("1-home");
   await js(`document.getElementById("home-go").click()`);
@@ -79,6 +79,7 @@ try {
 
   await key(" ", "Space", 32);
   check("Space starts listening", await until(`window.sayline.state.listening`, 8000, "the microphone"));
+  check("the voice is drawn in the rhythm row", await until(`window.sayline.state.line.mine > 20`, 12000, "the line"), JSON.stringify(await js(`window.sayline.state.line`)));
   check("words light up while speaking", await until(`document.querySelectorAll("#sentence .u.lit").length > 0`, 12000, "lit words"));
   await shot("4-live");
   check("sentence 1 understood", await until(`document.getElementById("sentence").classList.contains("passed")`, 10000, "a pass"));
@@ -88,12 +89,14 @@ try {
   check("streak is 2", (await js(`document.getElementById("s-streak").textContent`)) === "2");
   check("a wrong reading is marked", await until(`!document.getElementById("heard").hidden && document.querySelectorAll("#sentence .u.miss").length > 0`, 20000, "a miss"));
   await sleep(250); await shot("6-missed");
+  const secs = await js(`window.sayline.state.take`);
+  check("the missed try can be played back", secs > 0.5 && secs < 15 && !(await js(`document.getElementById("k-me").disabled`)), secs + " s");
   console.log("     heard line:", await js(`document.getElementById("heard").textContent`));
   check("it stays on the sentence", (await js(`window.sayline.state.sentence`)) === s2);
   check("said again right: understood", await until(`window.sayline.state.sentence !== ${JSON.stringify(s2)}`, 25000, "the retry"));
   const st = await js(`window.sayline.state`);
   check("streak back to 0, 3 done today", st.progress.streak === 0 && Object.values(st.progress.days)[0] === 3, JSON.stringify({ streak: st.progress.streak, days: st.progress.days }));
-  console.log("     figures:", await js(`document.querySelector(".stats").innerText.replace(/\\n+/g, " ")`));
+  console.log("     figures:", await js(`document.querySelector(".panel").innerText.replace(/\\n+/g, " ")`));
   await key(" ", "Space", 32);
   check("Space stops", await until(`!window.sayline.state.listening`, 3000, "stop"));
   await js(`document.getElementById("brand").click()`);
@@ -105,11 +108,11 @@ try {
   check("Start over asks first", (await js(`document.getElementById("s-today").textContent`)) === "3 / 20" && (await js(`document.getElementById("k-reset").textContent`)).includes("Clear"));
   await shot("6b-start-over");
   await js(`document.getElementById("k-reset").click()`);
-  check("Start over clears the figures", (await js(`document.getElementById("s-today").textContent + "|" + document.getElementById("s-acc").textContent + "|" + document.getElementById("lv-name").textContent`)) === "0 / 20|–|Level 1 of 5");
+  check("Start over clears the figures", (await js(`document.getElementById("s-today").textContent + "|" + document.getElementById("s-acc").textContent + "|" + window.sayline.state.level`)) === "0 / 20|–|0");
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(400); await shot("7-phone");
   await send("Emulation.clearDeviceMetricsOverride");
-  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+  await js(`document.getElementById("b-theme").click()`);
   await sleep(300); await shot("8-light");
   for (const l of logs) console.log("     page", l);
   check("no page errors", !logs.some(l => l.startsWith("exception") || l.startsWith("error")));

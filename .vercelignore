@@ -1,0 +1,6 @@
+# not part of the site: the models (1.2 GB) come from where tinyasr publishes them, see js/langs.js
+models
+tools
+serve.mjs
+_headers
+README.md

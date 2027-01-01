@@ -1,16 +1,15 @@
 // Sayline: a sentence, a microphone, and words that turn green when they are understood.
 import { LANGS, MEANING_LANGS, langById } from "./langs.js";
-import { prepare, judge, passes, soundSame, unspaced } from "./match.js";
+import { prepare, judge, attempt, soundSame, unspaced } from "./match.js";
 import { engine, microphone } from "./engine.js";
 import { drawProgress } from "./progress.js";
-import { makeLine, shape } from "./line.js";
+import { makeLine, shape, spoken } from "./line.js";
 
 const $ = id => document.getElementById(id);
 const WINDOW = 10;   // the last sentences at a level that count toward the next one
 const NEED = 8;      // of them understood at the first try: the next level opens
 const AGAIN = 3;     // a sentence missed at the first try comes back after this many others
 const PAUSE = 900;   // ms a finished sentence stays before the next (the microphone is not heard meanwhile)
-const HARD = 8;      // hard words shown above the sentence (all of them are on the progress page)
 const LOOK = 2800;   // ms it stays when something more was heard inside it, long enough to read what
 const touch = matchMedia("(pointer: coarse)").matches;
 
@@ -29,6 +28,7 @@ let mic = null, listening = false, hearing = false;      // hearing: microphone 
 let timer = 0, meaningIn = null, meanings = null, choosing = 0;
 let view = "", focus = false;                            // focus: only sentences with a hard word in them
 let past = [];                                           // the sentences before this one, for "previous"
+let kept = [];                                           // the words of this try from before a pause
 let take = [], mine = null;                              // what the microphone gave for this try; the last finished try
 
 const line = makeLine($("line"));
@@ -166,15 +166,20 @@ function onEvents(ev) {
     if (e.type === "partial") {
       const words = [...e.open, ...e.tail];
       if (!words.length) continue;
-      const r = judge(cur.target, words, same, true);
+      const alone = judge(cur.target, words, same, true), both = kept.length ? judge(cur.target, [...kept, ...words], same, true) : alone;
+      const r = alone.right > both.right ? alone : both;
       $("heard").hidden = true;
       paint(r.ok, false);
       status("Listening", true);
-      if (r.done) return passed(words, r);
+      if (r.done) return passed(r === alone ? words : [...kept, ...words], r);
     } else if (e.type === "commit" && e.words.length) {
-      const r = judge(cur.target, e.words, same);
-      if (passes(r)) return passed(e.words, r);
-      missed(e.words, r);
+      const { state, words, r } = attempt(cur.target, kept, e.words, same);
+      if (state === "passed") return passed(words, r);
+      kept = state === "begun" ? words : [];
+      if (state === "missed") { missed(words, r); continue; }
+      $("heard").hidden = true;
+      paint(r.ok, false);
+      status("Good so far. Go on.", true);
     }
   }
 }
@@ -254,7 +259,7 @@ function missed(words, r) {
 
 function listen() {
   engine.start(lang.model, lang.code, onEvents, text => status("Something went wrong: " + text));
-  hearing = true; take = []; if (!cur.tries || cur.passed) line.clear();
+  hearing = true; take = []; kept = []; if (!cur.tries || cur.passed) line.clear();
   if (cur.passed) { cur.passed = false; paint([], false); }
   $("k-skip").children[1].textContent = "Skip";
   status("Listening", true);
@@ -330,6 +335,7 @@ function getClip() {
 async function drawVoice(c, blob) {  // the line takes the shape of the recording
   try {
     const a = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await blob.arrayBuffer());
+    c.spoken = spoken(a.getChannelData(0), a.sampleRate);
     if (clip === c) line.model(shape(a.getChannelData(0), a.sampleRate));
   } catch {}
 }
@@ -346,8 +352,32 @@ function voice() {
 const canSpeak = () => "speechSynthesis" in window && !!lang && !!voice();
 // ---- playing something: the microphone must not hear it, and nothing moves on until it is over
 let playing = 0, player = null, sound = null;
+// the line under the words goes along with the voice: it stands under units from..to; without them, back to the learner's word
+let readAt = -1;
+function reading(from = -1, to = from) {
+  if (from === readAt) return;
+  readAt = from;
+  $("sentence").classList.toggle("reading", from >= 0);
+  $("sentence").querySelectorAll(".u").forEach((el, i) => el.classList.toggle("say", from >= 0 && i >= from && i <= to));
+}
+// a recording doesn't say where its words are: the word is the one as far into the letters as the voice is into its speaking
+function readShare(share) {
+  const { units, row } = cur.target;
+  reading(Math.max(0, units.findLastIndex(u => !u.none && u.from <= share * row.length)));
+}
+// the device's voice says which characters it is at
+function readChars(at, length) {
+  let pos = 0, from = -1, to = -1;
+  cur.target.units.forEach((u, i) => {
+    const p = cur.row[0].indexOf(u.text, pos); if (p < 0) return;
+    pos = p + u.text.length;
+    if (!u.none && pos > at && (from < 0 || p < at + length)) { if (from < 0) from = i; to = i; }
+  });
+  if (from >= 0) reading(from, to);
+}
 function quiet() {
   playing++;
+  reading();
   window.speechSynthesis?.cancel();
   player?.close(); player = null;
   sound?.pause(); sound = null;
@@ -358,34 +388,50 @@ function play(start) {
   hearing = false;
   if (listening) engine.stop();
   const me = playing;
-  start(() => setTimeout(() => {
-    if (me !== playing || !cur || view !== "practice") return;
-    if (cur.passed) goOn(PAUSE); else if (listening) listen();
-  }, 350), () => me === playing);
+  start(() => {
+    if (me === playing) reading();
+    setTimeout(() => {
+      if (me !== playing || !cur || view !== "practice") return;
+      if (cur.passed) goOn(PAUSE); else if (listening) listen();
+    }, 350);
+  }, () => me === playing);
 }
-function speak(text, rate = 0.85) {
+function speak(text, rate = 0.85, whole = false) {  // whole: it is the sentence, not a word of it
   if (!canSpeak()) return;
-  play(over => {
+  play((over, still) => {
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice(); u.lang = u.voice.lang; u.rate = rate;
     u.onend = u.onerror = over;
+    if (whole) {
+      let told = false;
+      u.onboundary = e => { if (still() && e.name !== "sentence") { told = true; readChars(e.charIndex, e.charLength || 1); } };
+      // some voices never say where they are: then about 14 letters a second
+      u.onstart = () => { const t = performance.now(); (function step() { if (told || !still() || ended) return; readShare(Math.min(1, (performance.now() - t) / 1000 * 14 * rate / cur.target.row.length)); requestAnimationFrame(step); })(); };
+      let ended = false; u.onend = u.onerror = () => { ended = true; over(); };
+    }
     speechSynthesis.speak(u);
   });
 }
 function speakSentence(slow) {
   if (!cur) return;
   const c = clip, rate = slow ? 0.5 : 0.85;
-  if (!c) return speak(cur.row[0], rate);
+  if (!c && !canSpeak()) return status(`No sound for this sentence: it has no recording yet, and this device has no ${lang.name} voice.`, listening);
+  if (!c) return speak(cur.row[0], rate, true);
   play(async (over, still) => {
     await c.ready;
     if (!still()) return;
-    if (!c.url) return speak(cur.row[0], rate);
+    if (!c.url) return speak(cur.row[0], rate, true);
     const a = sound = new Audio(c.url);
     a.playbackRate = slow ? 0.65 : 1;  // the pitch stays
     a.onended = over;
     line.follow(() => sound === a && !a.ended ? a.currentTime / (a.duration || 9) : null);
+    (function step() {
+      if (sound !== a || a.ended) return;
+      if (a.currentTime) readShare(c.spoken ? c.spoken[Math.min(c.spoken.length - 1, Math.floor(a.currentTime * 100))] : a.currentTime / (a.duration || 9));
+      requestAnimationFrame(step);
+    })();
     // a browser that can't play the recording: the device's voice
-    a.play().catch(() => { if (still()) { clip = null; voiceState(); speak(cur.row[0], rate); if (!canSpeak()) over(); } });
+    a.play().catch(() => { if (still()) { clip = null; voiceState(); speak(cur.row[0], rate, true); if (!canSpeak()) over(); } });
   });
 }
 function hearMyself() {
@@ -401,7 +447,8 @@ function hearMyself() {
 }
 function voiceState() {
   const word = canSpeak(), ok = word || !!clip;
-  for (const b of [$("k-listen"), $("k-slow")]) { b.disabled = !ok; b.title = ok || !lang ? "" : `This device has no ${lang.name} voice.`; }
+  // without a voice the buttons stay, and say why nothing is heard
+  for (const b of [$("k-listen"), $("k-slow")]) b.classList.toggle("off", !ok);
   $("sentence").classList.toggle("voiced", word);
 }
 if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged", () => { voiceState(); if (levels) stats(); });
@@ -409,11 +456,6 @@ if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschang
 // ---------- progress ----------
 const save = () => store.set("p." + lang.id, P);
 const average = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
-function change(id, d, unit) {  // the last sentence against the average
-  const el = $(id); d = Math.round(d);
-  el.textContent = d ? `(${d > 0 ? "+" : "−"}${Math.abs(d)}${unit})` : "";
-  el.className = d > 0 ? "up" : d < 0 ? "down" : "";
-}
 function tile(text, cls = "") { const b = document.createElement("button"); b.type = "button"; b.className = "tile " + cls; b.textContent = text; return b; }
 function hardTiles(list) {
   return list.map(h => {
@@ -424,14 +466,6 @@ function hardTiles(list) {
   });
 }
 function stats() {
-  const [r, t] = P.words.reduce((a, w) => [a[0] + w[0], a[1] + w[1]], [0, 0]);
-  const acc = t ? 100 * r / t : 0, last = P.words[P.words.length - 1], pace = average(P.pace);
-  $("s-acc").textContent = t ? Math.round(acc) + "%" : "–";
-  change("s-acc-d", t ? 100 * last[0] / last[1] - acc : 0, "%");
-  $("s-pace").textContent = pace ? `${Math.round(pace)} ${unspaced(lang.id) ? "characters" : "words"}/min` : "–";
-  change("s-pace-d", pace ? P.pace[P.pace.length - 1] - pace : 0, "");
-  $("s-streak").textContent = P.streak;
-  $("s-best").textContent = P.best ? `(${P.best})` : "";
   const n = P.days[today()] || 0;
   $("s-today").textContent = `${n} / ${goal()}`;
   $("goal-bar").firstElementChild.style.width = Math.min(100, 100 * n / goal()) + "%";
@@ -446,16 +480,16 @@ function stats() {
   const got = Math.min(NEED, P.recent.filter(Boolean).length), more = P.level < levels.length - 1;
   $("lv-bar").replaceChildren(...Array.from({ length: more ? NEED : 0 }, (_, i) => { const b = document.createElement("i"); if (i < got) b.className = "on"; return b; }));
   $("lv-text").textContent = more ? `${got} of ${NEED} understood at the first try` : "This is the top level.";
-  const hard = hardWords();
-  $("hard").replaceChildren(...(hard.length ? hardTiles(hard.slice(0, HARD)) : ["None yet. Words you miss are kept here."]));
-  $("focus").hidden = !hard.length;
-  $("focus").textContent = focus ? "Back to all sentences" : "Practice these";
+  $("lv-now").textContent = `Level ${P.level + 1}`;
+  $("lv-now").title = $("lv-text").textContent + ". Click to see or change the level.";
+  $("p-level").textContent = P.level + 1;
+  $("focus").hidden = !focus;
 }
 function setLevel(to) {
   if (to === P.level && !focus) return;
   if (to !== P.level) P.recent = [];
   P.level = to; P.top = Math.max(P.top, to); focus = false;
-  save(); stats(); skip();
+  save(); stats(); skip(); go("practice");
 }
 
 // Start over: this language's figures and level back to the beginning. Asked twice, as it can't be undone.
@@ -484,8 +518,7 @@ async function choose(id, open = true) {
   store.set("lang", id);
   store.set("recent", [id, ...store.get("recent", []).filter(x => x !== id)].slice(0, 6));
   P = { ...fresh(), ...store.get("p." + id, {}) };
-  recentLinks();
-  $("lang-name").textContent = l.name; $("lang-btn").title = `${l.name} · ${l.own}: change the language`;
+  $("lang-name").textContent = l.name; $("lang-own").textContent = l.own === l.name ? "" : l.own; $("lang-btn").title = `${l.name} · ${l.own}: change the language`;
   if (open) go("practice"); else route();
   $("sentence").replaceChildren(); $("meaning").replaceChildren(); $("heard").hidden = true;
   status(`Getting ${l.name} ready…`);
@@ -539,6 +572,7 @@ function fillPicker(q = "") {
 const LEARN_NOTE = $("picker-note").textContent;
 function openPicker(meaning = false) {
   forMeaning = meaning;
+  recentLinks();
   picker.ariaLabel = meaning ? "Language of the meaning" : "Choose a language";
   $("search").placeholder = meaning ? "Show the meaning in…" : `Search ${LANGS.length} languages`;
   $("picker-note").textContent = meaning ? "The line under the sentence. M shows or hides it." : LEARN_NOTE;
@@ -560,7 +594,7 @@ $("k-me").onclick = hearMyself;
 $("k-skip").onclick = skip;
 $("k-prev").onclick = previous;
 $("k-meaning").onclick = () => { store.set("meaning", !store.get("meaning", true)); showMeaning(); };
-$("focus").onclick = () => { setFocus(!focus); $("focus").blur(); };
+$("focus").onclick = () => setFocus(false);
 $("sentence").onclick = e => {
   const el = e.target.closest(".u");
   if (!el || !cur || String(getSelection())) return;
@@ -581,7 +615,7 @@ document.addEventListener("keydown", e => {
   else if (k === "m") $("k-meaning").click();
   else if (k === "escape") stopMic();
 });
-document.querySelectorAll(".keys button").forEach(b => b.addEventListener("click", () => b.blur()));  // Space stays the microphone
+document.querySelectorAll(".keys button, .tools button").forEach(b => b.addEventListener("click", () => b.blur()));  // Space stays the microphone
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopMic(); });
 
 // ---------- settings ----------
@@ -599,17 +633,15 @@ for (const [k, d] of Object.entries(OPTIONS)) $("o-" + k).onchange = e => {
   if (lang && levels) { stats(); showMeaning(); progress(); }
 };
 $("set-btn").onclick = () => {
+  $("b-full").textContent = document.fullscreenElement ? "Turn off" : "Turn on";
   stopMic();
   for (const [k, d] of Object.entries(OPTIONS)) $("o-" + k).querySelector(`[value="${store.get(k, d)}"]`).checked = true;
   $("settings").showModal(); $("settings").focus();
 };
 $("settings-close").onclick = () => $("settings").close();
 $("settings").onclick = e => { if (e.target === $("settings")) $("settings").close(); };
-const isLight = () => getComputedStyle(root).colorScheme === "light";
-$("b-theme").onclick = () => { store.set("theme", isLight() ? "dark" : "light"); look(); $("b-theme").blur(); };
-$("b-size").onclick = () => { store.set("size", { s: "m", m: "l", l: "s" }[store.get("size", "m")]); look(); $("b-size").blur(); };
-$("b-full").hidden = !document.fullscreenEnabled;
-$("b-full").onclick = () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); $("b-full").blur(); };
+$("o-full").hidden = !document.fullscreenEnabled;
+$("b-full").onclick = () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); $("settings").close(); };
 
 // ---------- pages ----------
 // #home, #practice, #progress, #help. New visitors start at home; someone who already has a language in practice.
@@ -626,6 +658,7 @@ function route() {
   document.querySelectorAll("nav [data-view]").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("source").hidden = v !== "practice" || !cur;
   if (v === "home") $("home-go").textContent = lang ? `Continue with ${lang.name}` : "Choose a language";
+  if (v === "home") demo();
   if (v === "practice" && cur) { if (cur.passed) next(); if (engine.isLoaded(lang.model)) begin(); }
   progress();
   scrollTo(0, 0);
@@ -637,14 +670,15 @@ addEventListener("hashchange", route);
 function progress() {
   if (view !== "progress" || !P) return;
   const others = LANGS.map(l => ({ l, p: l === lang ? P : store.get("p." + l.id, null) })).filter(x => x.p);
-  drawProgress({ lang, P, goal: goal(), today: today(), hard: hardWords(), hardTiles, others, choose });
+  const pace = average(P.pace);
+  drawProgress({ lang, P, pace: pace ? `${Math.round(pace)} ${unspaced(lang.id) ? "characters" : "words"}/min` : "–", goal: goal(), today: today(), hard: hardWords(), hardTiles, others, choose });
 }
 $("p-focus").onclick = () => { if (!levels) return; go("practice"); setFocus(true); };
 
 function recentLinks() {
   const ids = store.get("recent", []).filter(id => id !== lang?.id && langById(id));
-  $("recent").hidden = !ids.length;
-  $("recent").replaceChildren("Recent", ...ids.slice(0, 2).map(id => Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: langById(id).name, onclick: () => choose(id) })));
+  $("recent").hidden = forMeaning || !ids.length;
+  $("recent").replaceChildren("Recent", ...ids.slice(0, 4).map(id => Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: langById(id).name, onclick: () => { picker.close(); choose(id); } })));
 }
 
 // ---------- main page ----------
@@ -654,6 +688,22 @@ $("headline").replaceChildren(...$("headline").textContent.split(" ").flatMap((w
   s.className = "w"; s.textContent = w; s.style.setProperty("--i", i); g.textContent = " ";
   return i ? [g, s] : [s];
 }));
+// what the face says: a sentence whose words light up one after another, then one in the next language
+const SAYS = [["es", "¿Cómo te llamas?"], ["hi", "आप कैसे हैं?"], ["fr", "Je parle français."], ["ja", "お元気 ですか？"], ["ar", "كيف حالك؟"], ["de", "Wie geht es dir?"]];
+let saying = 0, sayTimer = 0;
+function demo() {
+  clearTimeout(sayTimer);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, [id, text] = SAYS[saying++ % SAYS.length], el = $("demo");
+  el.lang = id; el.dir = langById(id).rtl ? "rtl" : "ltr";
+  const words = text.split(" ").map(w => Object.assign(document.createElement("span"), { textContent: w, className: still ? "lit" : "" }));
+  el.replaceChildren(...words.flatMap((w, i) => i && !unspaced(id) ? [" ", w] : [w]));
+  if (still) return;
+  let n = 0;
+  (function step() {
+    if (view !== "home") return;
+    sayTimer = n > words.length ? setTimeout(demo, 1300) : setTimeout(() => { words[n - 1]?.classList.add("lit"); n++; step(); }, n ? 420 : 500);
+  })();
+}
 function quick(name, own, onclick) {
   const b = Object.assign(document.createElement("button"), { type: "button", textContent: name, onclick });
   if (own !== name) b.append(Object.assign(document.createElement("small"), { textContent: own }));

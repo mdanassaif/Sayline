@@ -21,10 +21,13 @@ const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/M
 mkdirSync(shots, { recursive: true });
 
 // with Math.random() = 0 the page shows the first sentences of level 1 in order
-const rows = JSON.parse(readFileSync(path.join(ROOT, "data", id + ".json"), "utf8")).levels[0];
+// PAUSE=1: longer sentences, the second of them read with a pause in the middle
+const level = process.env.PAUSE ? 3 : 0;
+const rows = JSON.parse(readFileSync(path.join(ROOT, "data", id + ".json"), "utf8")).levels[level];
 const [s0, s1, s2, other] = [rows[0][0], rows[1][0], rows[2][0], rows[5][0]];
+const halves = s => { const w = s.split(" "), n = Math.ceil(w.length / 2); return [w.slice(0, n).join(" "), w.slice(n).join(" ")]; };
 const quiet = sec => new Float32Array(Math.round(sec * 16000));
-const parts = [quiet(1), speak(s0, VOICES[id]), quiet(4), speak(s1, VOICES[id]), quiet(4), speak(other, VOICES[id]), quiet(5), speak(s2, VOICES[id]), quiet(6)];
+const parts = [quiet(1), speak(s0, VOICES[id]), quiet(4), ...(level ? halves(s1).flatMap((h, i) => i ? [quiet(1.2), speak(h, VOICES[id])] : [speak(h, VOICES[id])]) : [speak(s1, VOICES[id])]), quiet(4), speak(other, VOICES[id]), quiet(5), speak(s2, VOICES[id]), quiet(6)];
 const pcm = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
 parts.reduce((o, p) => (pcm.set(p, o), o + p.length), 0);
 const work = mkdtempSync(path.join(tmpdir(), "sayline-test-"));
@@ -63,7 +66,7 @@ try {
 
   await send("Runtime.enable"); await send("Page.enable");
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "Math.random = () => 0;" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "Math.random = () => 0;" + (level ? `localStorage.getItem("sayline.p.${id}") || localStorage.setItem("sayline.p.${id}", '{"level":${level},"top":${level}}');` : "") });
   await send("Page.navigate", { url: URL_ });
   await until(`document.getElementById("home")?.hidden === false && !!window.sayline`, 15000, "the main page");  // not there until the page has loaded
   check("first visit shows the main page", await js(`!document.getElementById("home").hidden && document.getElementById("practice").hidden`));
@@ -86,7 +89,7 @@ try {
   await shot("5-passed");
   check("moves to sentence 2", await until(`window.sayline.state.sentence === ${JSON.stringify(s1)}`, 4000, "sentence 2"));
   check("sentence 2 understood, moves to 3", await until(`window.sayline.state.sentence === ${JSON.stringify(s2)}`, 20000, "sentence 3"));
-  check("streak is 2", (await js(`document.getElementById("s-streak").textContent`)) === "2");
+  check("streak is 2", (await js(`window.sayline.state.progress.streak`)) === 2);
   check("a wrong reading is marked", await until(`!document.getElementById("heard").hidden && document.querySelectorAll("#sentence .u.miss").length > 0`, 20000, "a miss"));
   await sleep(250); await shot("6-missed");
   const secs = await js(`window.sayline.state.take`);
@@ -96,7 +99,7 @@ try {
   check("said again right: understood", await until(`window.sayline.state.sentence !== ${JSON.stringify(s2)}`, 25000, "the retry"));
   const st = await js(`window.sayline.state`);
   check("streak back to 0, 3 done today", st.progress.streak === 0 && Object.values(st.progress.days)[0] === 3, JSON.stringify({ streak: st.progress.streak, days: st.progress.days }));
-  console.log("     figures:", await js(`document.querySelector(".panel").innerText.replace(/\\n+/g, " ")`));
+  console.log("     figures:", await js(`document.querySelector(".lesson").innerText.replace(/\\n+/g, " ") + " pace " + window.sayline.state.progress.pace.map(Math.round)`));
   await key(" ", "Space", 32);
   check("Space stops", await until(`!window.sayline.state.listening`, 3000, "stop"));
   await js(`document.getElementById("brand").click()`);
@@ -108,11 +111,11 @@ try {
   check("Start over asks first", (await js(`document.getElementById("s-today").textContent`)) === "3 / 20" && (await js(`document.getElementById("k-reset").textContent`)).includes("Clear"));
   await shot("6b-start-over");
   await js(`document.getElementById("k-reset").click()`);
-  check("Start over clears the figures", (await js(`document.getElementById("s-today").textContent + "|" + document.getElementById("s-acc").textContent + "|" + window.sayline.state.level`)) === "0 / 20|–|0");
+  check("Start over clears the figures", (await js(`document.getElementById("s-today").textContent + "|" + window.sayline.state.progress.words.length + "|" + window.sayline.state.level`)) === "0 / 20|0|0");
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(400); await shot("7-phone");
   await send("Emulation.clearDeviceMetricsOverride");
-  await js(`document.getElementById("b-theme").click()`);
+  await js(`document.querySelector('#o-theme [value="light"]').click()`);
   await sleep(300); await shot("8-light");
   for (const l of logs) console.log("     page", l);
   check("no page errors", !logs.some(l => l.startsWith("exception") || l.startsWith("error")));

@@ -1,5 +1,5 @@
 // node tools/match-test.mjs : the rules of js/match.js on small cases
-import { prepare, judge, passes, soundSame } from "../js/match.js";
+import { prepare, judge, attempt, passes, soundSame } from "../js/match.js";
 const W = s => s.split(" ").filter(Boolean).map(text => ({ text }));
 const C = s => [...s].map((text, i) => ({ text, join: i > 0 }));
 let fails = 0;
@@ -72,5 +72,23 @@ const r = judge(prepare("one two three four five six seven", "en"), W("one two t
 console.log(passes(r) ? "ok  " : "FAIL", "7 words, 1 wrong passes"); if (!passes(r)) fails++;
 const r2 = judge(prepare("one two three four five", "en"), W("one two three four hive"));
 console.log(!passes(r2) ? "ok  " : "FAIL", "5 words, 1 wrong does not pass"); if (passes(r2)) fails++;
+// a sentence read in several breaths: what each of them makes of the try
+function b(name, lang, target, breaths, want) {
+  let kept = []; const got = [];
+  for (const h of breaths) { const a = attempt(prepare(target, lang), kept, W(h)); got.push(a.state); kept = a.state === "begun" ? a.words : []; }
+  const good = got.join(" ") === want; if (!good) fails++;
+  console.log(good ? "ok  " : "FAIL", name.padEnd(34), got.join(" "), good ? "" : `(want ${want})`);
+}
+const LONG = "He has two pencils, one is long, and the other one is short.";
+b("in one breath", "en", LONG, ["he has two pencils one is long and the other one is short"], "passed");
+b("in two breaths", "en", LONG, ["He has two pencils, one is long.", "And the other one is short."], "begun passed");
+b("in three", "en", LONG, ["He has two pencils.", "One is long.", "And the other one is short."], "begun begun passed");
+b("a breath, then from the start", "en", LONG, ["He has two", "He has two pencils, one is long, and the other one is short."], "begun passed");
+b("the second half wrong", "en", LONG, ["He has two pencils, one is long.", "But my sister went home."], "begun missed");
+b("wrong beginning", "en", LONG, ["He had ten apples"], "missed");
+b("a wrong word at the end of it", "en", LONG, ["He has two cats"], "missed");
+b("something else with a word of it", "en", "He is tall", ["Where is he"], "missed");
+b("only the end", "en", "I walk to work", ["to work"], "missed");
+b("Hindi in two", "hi", "मैं वे दस्तावेज़ देखना चाहूँगा।", ["मैं वे दस्तावेज़", "देखना चाहूँगा।"], "begun passed");
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

@@ -6,11 +6,21 @@ const RATE = 100;        // loudnesses a second
 const QUIET = 0.012;     // below this the microphone hears no voice
 const REST = 45;         // a pause in speaking is drawn at most this long
 
-// Samples as loudnesses, without the silence around them.
-export function shape(x, rate) {
+function loudness(x, rate) {
   const n = Math.round(rate / RATE), out = [];
   for (let i = 0; i + n <= x.length; i += n) { let e = 0; for (let k = i; k < i + n; k++) e += x[k] * x[k]; out.push(Math.sqrt(e / n)); }
-  const top = Math.max(1e-4, ...out), loud = out.map(v => v / top), a = loud.findIndex(v => v > .06), b = loud.findLastIndex(v => v > .06);
+  const top = Math.max(1e-4, ...out);
+  return out.map(v => v / top);
+}
+// How much of the speaking is done (0..1), for every 10 ms of a recording: it stands still in a pause.
+export function spoken(x, rate) {
+  let sum = 0;
+  const upTo = loudness(x, rate).map(v => v > .06 ? ++sum : sum);
+  return upTo.map(v => v / (sum || 1));
+}
+// Samples as loudnesses, without the silence around them.
+export function shape(x, rate) {
+  const loud = loudness(x, rate), a = loud.findIndex(v => v > .06), b = loud.findLastIndex(v => v > .06);
   return a < 0 ? [] : loud.slice(a, b + 1);
 }
 
@@ -52,6 +62,7 @@ export function makeLine(canvas) {
     const end = L + (R - L) * mine.length / whole, own = mine.map(v => v / top), color = missed ? css("--bad") : ink;
     const at = sweep?.at() ?? null, x = at == null ? 0 : L + (R - L) * Math.min(1, at);
     if (sweep && at == null) sweep = null;
+    canvas.classList.toggle("quiet", !mine.length && !sweep);  // nothing said or played yet: no line
     g.globalAlpha = sweep?.mine ? .3 : 1;
     hills(own, L, end, H, -1, color, 0, W);
     g.globalAlpha = 1;

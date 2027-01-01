@@ -15,11 +15,21 @@ export function daysInRow(days, today) {
   return n;
 }
 
-export function drawProgress({ lang, P, goal, today, hard, hardTiles, others, choose }) {
+export function drawProgress({ lang, P, pace, goal, today, hard, hardTiles, others, choose }) {
   $("p-lang").textContent = lang.name;
   const rows = Array.from({ length: DAYS }, (_, i) => { const d = back(today, DAYS - 1 - i), [r, t] = P.right[d] || [0, 0]; return { d, n: P.days[d] || 0, acc: t ? Math.round(100 * r / t) + "%" : "–" }; });
   const [r, t] = rows.reduce((a, x) => { const w = P.right[x.d] || [0, 0]; return [a[0] + w[0], a[1] + w[1]]; }, [0, 0]);
-  $("p-figures").replaceChildren(...[["Sentences understood", total(P)], ["Days in a row", daysInRow(P.days, today)], ["Words right at first try", t ? Math.round(100 * r / t) + "%" : "–"], ["Best streak", P.best]]
+  const now = P.days[today] || 0, row = daysInRow(P.days, today);
+  $("p-today").textContent = now; $("p-goal").textContent = now >= goal ? `sentences. Goal of ${goal} met` : `of ${goal} sentences`;
+  $("p-bar").style.width = Math.min(100, 100 * now / goal) + "%";
+  // the last seven days: full when the goal was met, a ring when something was read
+  $("p-week").replaceChildren(...rows.slice(-7).map(x => {
+    const li = el("li", null, (x.n >= goal ? "met" : x.n ? "some" : "") + (x.d === today ? " today" : "")), day = parse(x.d).toLocaleDateString("en", { weekday: "short" });
+    li.title = `${nice(x.d)}: ${x.n} ${x.n === 1 ? "sentence" : "sentences"}`; li.ariaLabel = li.title;
+    li.append(el("i"), el("span", day)); return li;
+  }));
+  $("p-row").textContent = row > 1 ? `${row} days in a row.` : now ? "First day of a new row." : "Read one sentence today to start a row of days.";
+  $("p-figures").replaceChildren(...[["Sentences understood", total(P)], ["Words right at first try", t ? Math.round(100 * r / t) + "%" : "–"], ["Best streak", P.best], ["Pace", pace]]
     .map(([k, v]) => { const d = el("div"); d.append(el("dt", k), el("dd", v)); return d; }));
 
   chart(rows, goal);

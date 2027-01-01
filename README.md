@@ -48,6 +48,7 @@ of `models/` in a bucket of your own (it must allow cross-origin requests) and n
   are read the same count as the same; Japanese is compared by its reading, which is shown over the kanji.
 - A sentence passes when at least 85% of it was understood: every word of a short one, all but one of a longer
   one.
+- A pause doesn't end a try: a beginning that was read right is kept, and judged together with what comes after it.
 - A word said inside the sentence that isn't in it ("I don't like it" for "I like it") doesn't fail it, since
   recognisers add words of their own. It is shown in red under the sentence, which then stays a little longer.
 - Eight of the last ten sentences understood at the first try opens the next level (longer sentences). A
@@ -101,6 +102,7 @@ what was misread. Both explain themselves at the top.
 
 ```bash
 node tools/match-test.mjs                 # the matching rules
+node tools/pause-test.mjs en es           # long sentences read with a pause in the middle
 node tools/check-voices.mjs 20 es hi ja   # a system voice reads sentences; how many are understood
 node tools/browser-test.mjs es            # the whole page in Chrome, a voice as the learner (server running)
 node tools/ui-test.mjs                     # everything that needs no voice, served as it is when deployed

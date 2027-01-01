@@ -77,6 +77,9 @@ try {
   check("English has recordings", await until(`window.sayline.state.lang === "en" && window.sayline.state.clip`, 5000));
   check("the rhythm row has the voice's shape", await until(`window.sayline.state.line.model > 15`, 3000), JSON.stringify(await js(`window.sayline.state.line`)));
   await click("k-listen"); check("Listen plays the recording", await until(`window.sayline.state.sounding > 0.5`, 3000)); await shot("listening");
+  const follows = `(async () => { const at = new Set(), s = document.getElementById("sentence"), t = Date.now(); let on = false; while (Date.now() - t < 15000) { const i = [...s.querySelectorAll(".u")].findIndex(e => e.classList.contains("say")); if (i >= 0) { on = true; at.add(i); } else if (on) break; await new Promise(r => setTimeout(r, 20)); } return { at: [...at], words: s.querySelectorAll(".u").length, over: !s.classList.contains("reading") }; })()`;
+  const along = r => r.over && r.at.length === r.words && r.at.every((x, i) => x === i);
+  await click("k-listen"); const rec = await js(follows); check("the line follows the recording, word by word", along(rec), JSON.stringify(rec));
   await click("k-slow"); check("and slowly", await until(`window.sayline.state.sounding > 0.2`, 3000));
   await js(`document.querySelector("#meaning button").click()`); await shot("meaning-picker");
   check("the meaning has its own languages", (await js(`document.querySelectorAll("#lang-list button").length`)) === 24);
@@ -86,17 +89,24 @@ try {
   check("and can be changed", await until(`/[\\u0600-\\u06ff]/.test(document.querySelector("#meaning span")?.textContent)`, 5000), await text("meaning")); await shot("meaning-ar");
   check("no robot voice for single words", !/^(Eddy|Flo|Grand|Reed|Rocko|Sandy|Shelley)/.test(await js(`window.sayline.state.voice`)), await js(`window.sayline.state.voice`));
   await js(`document.getElementById("lang-btn").click(); document.querySelector('#lang-list button[data-id="es"]').click(); document.getElementById("picker").close()`); await until(`window.sayline.state.lang === "es" && !!window.sayline.state.sentence`, 5000);
-  const edges = await js(`[".panel", "#sentence", "#meaning", "#status", ".keys"].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return Math.round(r.left) + "-" + Math.round(r.right); })`);
+  await click("k-listen"); const dev = await js(follows); check("and the device's voice", along(dev), JSON.stringify(dev));
+  await js(`window.realVoices = speechSynthesis.getVoices; speechSynthesis.getVoices = () => []; location.hash = "#help"`); await sleep(100);
+  await js(`location.hash = "#practice"`); await sleep(100); await key("ArrowRight", 39);
+  await js(`(async () => { const r = window.fetch; window.fetch = (u, o) => String(u).endsWith(".ogg") ? Promise.reject(new Error("no recording")) : r(u, o); document.getElementById("k-skip").click(); await new Promise(f => setTimeout(f, 600)); document.getElementById("k-listen").click(); window.fetch = r; speechSynthesis.getVoices = window.realVoices; })()`);
+  check("Listen without any voice says why", (await text("status-text")).startsWith("No sound for this sentence"), await text("status-text"));
+  await key("ArrowRight", 39);
+  const edges = await js(`[".lesson", "#sentence", "#meaning", "#status", ".keys"].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return Math.round(r.left) + "-" + Math.round(r.right); })`);
   check("every row has the same left and right edge", new Set(edges).size === 1, [...new Set(edges)].join(" "));
   const first = await js(`window.sayline.state.sentence`);
   await key("ArrowRight", 39); const second = await js(`window.sayline.state.sentence`);
   await key("ArrowLeft", 37);
   check("→ next, ← back to the one before", first !== second && (await js(`window.sayline.state.sentence`)) === first);
-  await click("focus");
+  await click("p-focus");
   let all = true; const seen = new Set();
   for (let i = 0; i < 12; i++) { const s = await js(`window.sayline.state.sentence`); seen.add(s); if (!/carta|siempre|trabajo|quiero/i.test(s)) all = false; await key("ArrowRight", 39); }
   check("hard words: every sentence has one", all && seen.size > 2, seen.size + " different sentences");
-  await click("focus");
+  check("and says so", await js(`!document.getElementById("focus").hidden`));
+  await click("focus"); check("back to all sentences", await js(`!window.sayline.state.focus && document.getElementById("focus").hidden`));
   await js(`document.querySelectorAll("#levels .tile")[3].click()`);
   check("a level can be jumped to", await js(`window.sayline.state.level === 3 && document.querySelectorAll("#levels .shut").length === 1`));
   await js(`document.querySelectorAll("#levels .tile")[4].click()`); await shot("long-sentence");
@@ -104,8 +114,9 @@ try {
 
   await js(`location.hash = "#progress"`); await sleep(150);
   check("30 days in the chart", await js(`document.querySelectorAll("#chart .hit").length === 30 && document.querySelectorAll("#chart .bar").length === 25`));
-  check("days in a row", (await js(`document.querySelectorAll("#p-figures dd")[1].textContent`)) === "5");
+  check("days in a row", (await js(`document.getElementById("p-row").textContent`)) === "5 days in a row.");
   await js(`document.querySelectorAll("#chart .hit")[20].dispatchEvent(new PointerEvent("pointerenter"))`);
+  check("the last seven days, and today", await js(`document.querySelectorAll("#p-week li").length === 7 && document.querySelectorAll("#p-week .today").length === 1 && document.getElementById("p-today").textContent === "6"`));
   check("a day's figures on hover", await js(`!document.querySelector("#chart .tip").hidden`));
   await shot("progress");
   await js(`document.getElementById("k-reset").scrollIntoView()`); await shot("progress-end");
@@ -113,17 +124,24 @@ try {
   check("the browser's back button works", await js(`window.sayline.state.view === "practice"`));
   await js(`location.hash = "#help"`); await shot("help");
   await click("credits-link"); check("Credits are in Help", await js(`(r => r.top >= 0 && r.bottom <= innerHeight)(document.getElementById("credits").getBoundingClientRect())`)); await shot("credits");
-  await click("brand"); await shot("home");
+  await click("brand"); await sleep(700); await js(`document.querySelector(".quote").scrollIntoView({ block: "center" })`);
+  check("the quote has its picture", await until(`document.querySelector(".quote img").naturalWidth > 0`, 4000)); await shot("home-quote"); await js(`scrollTo(0, 0)`);
+  const said = await js(`document.getElementById("demo").textContent`);
+  check("the words in the bubble light up", await until(`document.querySelectorAll("#demo .lit").length > 1`, 5000)); await shot("home");
+  check("and it goes on to another language", await until(`document.getElementById("demo").textContent !== ${JSON.stringify(said)}`, 6000));
+  await click("lang-btn"); check("languages used before come first", await js(`!document.getElementById("recent").hidden && document.querySelectorAll("#recent button").length > 0`)); await shot("picker"); await click("picker-close");
   await click("home-go");
 
   await click("set-btn"); await shot("settings");
   check("settings show what is chosen", (await js(`[...document.querySelectorAll("#settings :checked")].map(e => e.value).join()`)) === "20,true,true,dark,m");
-  check("every setting starts on the same edge", (await js(`new Set([...document.querySelectorAll("#settings .tiles")].map(e => Math.round(e.getBoundingClientRect().left))).size`)) === 1);
+  check("every setting ends on the same edge", (await js(`new Set([...document.querySelectorAll("#settings .seg")].map(e => Math.round(e.getBoundingClientRect().right))).size`)) === 1);
   await js(`document.querySelector('#o-goal [value="50"]').click(); document.querySelector('#o-theme [value="light"]').click()`);
   await click("settings-close");
   check("the goal and the look can be set", (await text("s-today")).endsWith("/ 50") && await js(`document.documentElement.dataset.theme === "light" && getComputedStyle(document.body).backgroundColor === "rgb(252, 251, 248)"`));
+  await js(`document.querySelectorAll(".stars .count").forEach(b => { b.lastElementChild.textContent = "31"; b.hidden = false; })`);
+  check("the star box holds its words and its number", await js(`(a => a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().right <= document.querySelector("nav").getBoundingClientRect().right)(document.querySelector("#side .stars"))`));
   await shot("light");
-  await click("b-theme");
+  await js(`localStorage.setItem("sayline.theme", '"dark"')`);
 
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await click("set-btn"); await shot("390-settings");
   check("settings fit a phone", await js(`(d => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= innerWidth)(document.getElementById("settings"))`)); await click("settings-close");
@@ -135,13 +153,17 @@ try {
     await js(`document.querySelectorAll("figure")[1].scrollIntoView({ block: "center" })`); await sleep(100); await shot(w + "-article-2");
   }
   await open("#practice"); await until(`!!window.sayline.state.sentence`, 8000);
-  for (const [w, h] of [[390, 844], [320, 640], [768, 1024], [880, 700], [1100, 700]]) {
+  for (const [w, h] of [[390, 844], [320, 640], [500, 840], [620, 900], [768, 1024], [880, 700], [1100, 700]]) {
     await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: w < 800 });
-    if (w > 860) { await js(`location.hash = "#practice"`); await sleep(120); check(`${w} px wide: the buttons are in one row`, await js(`new Set([...document.querySelectorAll(".keys button")].map(b => Math.round(b.getBoundingClientRect().top))).size === 1`)); }
+    if (w > 860) { await js(`location.hash = "#practice"`); await sleep(120); check(`${w} px wide: the buttons are in one row`, await js(`new Set([...document.querySelectorAll(".keys button")].map(b => (r => Math.round((r.top + r.bottom) / 2))(b.getBoundingClientRect()))).size === 1`)); }
     for (const v of ["practice", "progress", "home", "help"]) {
       await js(`location.hash = "#${v}"`); await sleep(v === "home" ? 2600 : 120);  // the headline is read out first
       check(`${w} px wide, ${v}: nothing runs off the side`, await js(`document.documentElement.scrollWidth <= innerWidth`), await js(`document.documentElement.scrollWidth`) + "");
-      if (w === 390 || (w === 1100 && v === "practice")) await shot(`${w}-${v}`);
+      if (v === "home") check(`${w} px wide: the bubble is on the face and off the words`, await js(`(() => {
+        const box = q => document.querySelector(q).getBoundingClientRect(), d = document.getElementById("demo"), was = d.innerHTML; d.textContent = "Je parle français.";
+        const b = box("#demo"), p = box(".poster"), face = box(".poster img"), off = ["#headline", ".poster .lead", "#home-go"].every(q => { const r = box(q); return b.left >= r.right || b.right <= r.left || b.top >= r.bottom || b.bottom <= r.top; });
+        d.innerHTML = was; const beside = innerWidth < 620 || ["#headline", ".poster .lead", "#home-go"].every(q => box(q).right <= face.left + face.width * .06); return off && beside && b.left >= 0 && b.bottom <= p.bottom && b.right - 20 > face.left + face.width * .2 && b.right < face.right; })()`));
+      if (w === 390 || v === "home" || (w === 1100 && v === "practice")) await shot(`${w}-${v}`);
     }
   }
   await send("Emulation.clearDeviceMetricsOverride");

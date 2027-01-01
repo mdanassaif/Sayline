@@ -25,63 +25,51 @@
 <body>
 <aside id="side">
   <a class="brand" id="brand" href="#home"><svg class="mark" viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path d="M7 3.5h10a4.5 4.5 0 0 1 4.5 4.5v4.5A4.5 4.5 0 0 1 17 17h-5.2L7 21.2V17a4.5 4.5 0 0 1-4.5-4.5V8A4.5 4.5 0 0 1 7 3.5z" fill="currentColor"/><path class="mark-line" d="M7.8 10.25h8.4" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg><span>Sayline</span></a>
-  <div class="look">
-    <button id="b-theme" class="icon" type="button" title="Dark or light" aria-label="Dark or light"><svg aria-hidden="true"><use href="icons.svg#sun-moon"/></svg></button>
-    <button id="b-size" class="icon" type="button" title="Text size" aria-label="Text size"><svg aria-hidden="true"><use href="icons.svg#a-large-small"/></svg></button>
-    <button id="b-full" class="icon" type="button" title="Full screen" aria-label="Full screen"><svg aria-hidden="true"><use href="icons.svg#maximize"/></svg></button>
-  </div>
+  <button id="lang-btn" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="icons.svg#languages"/></svg><span id="lang-name">Choose a language</span><small id="lang-own"></small><svg aria-hidden="true"><use href="icons.svg#chevron-down"/></svg></button>
   <nav aria-label="Main">
     <a href="#practice" data-view="practice"><svg aria-hidden="true"><use href="icons.svg#mic"/></svg><span>Practice</span></a>
     <a href="#progress" data-view="progress"><svg aria-hidden="true"><use href="icons.svg#chart-column"/></svg><span>Progress</span></a>
-    <button id="lang-btn" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="icons.svg#languages"/></svg><span id="lang-name">Languages</span></button>
     <a href="#help" data-view="help"><svg aria-hidden="true"><use href="icons.svg#circle-question-mark"/></svg><span>Help</span></a>
     <button id="set-btn" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="icons.svg#settings"/></svg><span>Settings</span></button>
   </nav>
+  <div class="mine">
+    <a class="stars" href="https://github.com/mdanassaif/Sayline" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="icons.svg#github"/></svg><span><small>Enjoying Sayline?</small> Star on GitHub</span><b class="count" hidden><svg aria-hidden="true"><use href="icons.svg#star"/></svg><i></i></b></a>
+    <a href="https://smoothrecorder.com/?ref=sayline&amp;utm_source=sayline&amp;utm_medium=referral&amp;utm_campaign=sidebar" target="_blank" rel="noopener"><img src="images/smooth-recorder.svg" width="22" height="22" alt=""><span><small>Also by me</small> Smooth Recorder</span></a>
+  </div>
   <div class="links">
-    <p id="recent" hidden></p>
     <a id="source" target="_blank" rel="noopener" hidden>This sentence on Tatoeba</a>
     <span>Computer-made voice · <a id="credits-link" href="#help">Credits</a></span>
-  </div>
-  <div class="mine near">
-    <a class="stars" href="https://github.com/mdanassaif/Sayline" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="icons.svg#github"/></svg><span>Star on GitHub</span><b class="count" hidden><svg aria-hidden="true"><use href="icons.svg#star"/></svg><i></i></b></a>
-  </div>
-  <div class="mine">
-    <a href="https://smoothrecorder.com/?ref=sayline&amp;utm_source=sayline&amp;utm_medium=referral&amp;utm_campaign=sidebar" target="_blank" rel="noopener"><img src="images/smooth-recorder.svg" width="22" height="22" alt=""><span><small>Also by me</small> Smooth Recorder</span><svg class="out" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></a>
   </div>
 </aside>
 
 <main id="practice" hidden>
-  <dl class="panel" aria-label="Your progress">
-    <dt>Metrics</dt>
-    <dd class="metrics">
-      <span title="Words understood at the first try, over your last 50 sentences. In brackets: your last sentence against that."><i>Understood</i> <b id="s-acc">–</b> <small id="s-acc-d"></small></span>
-      <span title="How fast you read, over your last 20 sentences. In brackets: your last sentence against that."><i>Pace</i> <b id="s-pace">–</b> <small id="s-pace-d"></small></span>
-      <span title="Sentences in a row understood at the first try. In brackets: your best."><i>Streak</i> <b id="s-streak">0</b> <small id="s-best"></small></span>
-    </dd>
-    <dt>Levels</dt>
-    <dd id="levels" class="tiles"></dd>
-    <dt class="more">Next level</dt>
-    <dd class="to-next more"><span id="lv-bar" aria-hidden="true"></span><span id="lv-text"></span></dd>
-    <dt class="more">Hard words</dt>
-    <dd class="hard more"><span id="hard" class="tiles"></span><button id="focus" class="link" type="button" hidden>Practice these</button></dd>
-    <dt>Rhythm</dt>
-    <dd class="rhythm"><canvas id="line" role="img" aria-label="Above: the voice reading the sentence. Below: yours."></canvas></dd>
-    <dt>Daily goal</dt>
-    <dd class="goal"><b id="s-today">0 / 20</b><span id="goal-bar" aria-hidden="true"><i></i></span></dd>
-  </dl>
+  <div class="lesson">
+    <a id="lv-now" href="#progress">Level 1</a>
+    <span id="goal-bar" aria-hidden="true"><i></i></span>
+    <b id="s-today" title="Sentences today, of your daily goal">0 / 20</b>
+  </div>
+  <button id="focus" class="link" type="button" hidden>Practicing hard words. Back to all sentences</button>
 
-  <p id="sentence" aria-live="off"></p>
-  <p id="meaning"></p>
-  <p id="heard" hidden></p>
+  <div class="stage">
+    <p id="sentence" aria-live="off"></p>
+    <p id="meaning"></p>
+    <div class="tools">
+      <button id="k-listen" type="button" aria-keyshortcuts="L"><svg aria-hidden="true"><use href="icons.svg#volume-2"/></svg><span>Listen</span></button>
+      <button id="k-slow" type="button" aria-keyshortcuts="S"><svg aria-hidden="true"><use href="icons.svg#snail"/></svg><span>Slowly</span></button>
+      <button id="k-meaning" type="button" aria-keyshortcuts="M"><svg aria-hidden="true"><use href="icons.svg#eye"/></svg><span>Meaning</span></button>
+      <button id="k-me" type="button" aria-keyshortcuts="H" disabled><svg aria-hidden="true"><use href="icons.svg#audio-lines"/></svg><span>Hear me</span></button>
+    </div>
+    <canvas id="line" class="quiet" role="img" aria-label="Above: the voice reading the sentence. Below: yours."></canvas>
+    <p id="heard" hidden></p>
+  </div>
 
   <div class="foot">
     <p id="status"><span id="meter" aria-hidden="true"><i></i></span><span id="status-text" role="status"></span></p>
     <div id="dl" hidden><i></i></div>
     <div class="keys">
+      <button id="k-prev" type="button" aria-keyshortcuts="ArrowLeft" disabled><svg aria-hidden="true"><use href="icons.svg#skip-back"/></svg><span>Back</span></button>
       <button id="k-mic" type="button"><svg aria-hidden="true"><use href="icons.svg#mic"/></svg><span>Start</span><kbd>Space</kbd></button>
-      <div class="set"><button id="k-listen" type="button"><svg aria-hidden="true"><use href="icons.svg#volume-2"/></svg><span>Listen</span><kbd>L</kbd></button><button id="k-slow" type="button"><svg aria-hidden="true"><use href="icons.svg#snail"/></svg><span>Slowly</span><kbd>S</kbd></button><button id="k-me" type="button" disabled><svg aria-hidden="true"><use href="icons.svg#audio-lines"/></svg><span>Hear me</span><kbd>H</kbd></button></div>
-      <div class="set"><button id="k-meaning" type="button"><svg aria-hidden="true"><use href="icons.svg#eye"/></svg><span>Meaning</span><kbd>M</kbd></button></div>
-      <div class="set"><button id="k-prev" type="button" disabled><svg aria-hidden="true"><use href="icons.svg#skip-back"/></svg><span>Back</span><kbd>←</kbd></button><button id="k-skip" type="button"><svg aria-hidden="true"><use href="icons.svg#skip-forward"/></svg><span>Skip</span><kbd>→</kbd></button></div>
+      <button id="k-skip" type="button" aria-keyshortcuts="ArrowRight"><svg aria-hidden="true"><use href="icons.svg#skip-forward"/></svg><span>Skip</span></button>
     </div>
   </div>
 </main>
@@ -92,34 +80,55 @@
     <h1 id="headline">Learn to speak by reading aloud.</h1>
     <p class="lead">A sentence appears, you read it out, and each word lights up when you are understood.</p>
     <button id="home-go" class="primary" type="button">Choose a language</button>
+    <p id="demo" aria-hidden="true"></p>
   </div>
   <div id="quick"></div>
-  <dl class="panel points">
-    <dt>Private</dt><dd>It listens inside this page. Your voice is never uploaded, and there is no account.</dd>
-    <dt>Languages</dt><dd>75, from Spanish and Hindi to Kazakh and Khmer. Each one downloads once, about 35 MB, then works offline.</dd>
-    <dt>Free</dt><dd>Open source, to use and to change. The code is on <a href="https://github.com/mdanassaif/Sayline" target="_blank" rel="noopener">GitHub</a>.</dd>
-    <dt>Read</dt><dd><a href="article.html">How to practice speaking a language by yourself</a></dd>
+  <figure class="quote">
+    <blockquote>“I tried it for more than an hour. It is excellent, and I will start using it daily and recommending it.”</blockquote>
+    <figcaption><img src="images/ahmed-alatrash.jpg" width="40" height="40" alt="" loading="lazy">Ahmed Alatrash</figcaption>
+  </figure>
+  <dl class="points">
+    <div><dt>Private</dt><dd>It listens inside this page. Your voice is never uploaded, and there is no account.</dd></div>
+    <div><dt>Works offline</dt><dd>Each language downloads once, about 35 MB. After that you need no connection.</dd></div>
+    <div><dt>Free</dt><dd>Open source, to use and to change. The code is on <a href="https://github.com/mdanassaif/Sayline" target="_blank" rel="noopener">GitHub</a>.</dd></div>
   </dl>
+  <p class="read-on">New to this? <a href="article.html">How to practice speaking a language by yourself</a></p>
   <div class="mine small-only">
-    <a class="stars" href="https://github.com/mdanassaif/Sayline" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="icons.svg#github"/></svg><span>Star on GitHub</span><b class="count" hidden><svg aria-hidden="true"><use href="icons.svg#star"/></svg><i></i></b></a>
+    <a class="stars" href="https://github.com/mdanassaif/Sayline" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="icons.svg#github"/></svg><span><small>Enjoying Sayline?</small> Star on GitHub</span><b class="count" hidden><svg aria-hidden="true"><use href="icons.svg#star"/></svg><i></i></b></a>
     <a href="https://smoothrecorder.com/?ref=sayline&amp;utm_source=sayline&amp;utm_medium=referral&amp;utm_campaign=home" target="_blank" rel="noopener"><img src="images/smooth-recorder.svg" width="22" height="22" alt=""><span><small>Also by me</small> Smooth Recorder</span><svg class="out" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></a>
   </div>
 </main>
 
 <main id="progress" class="page" hidden>
   <h1>Progress in <span id="p-lang"></span></h1>
-  <dl class="figures" id="p-figures"></dl>
-  <section>
-    <h2>Sentences a day, last 30 days</h2>
-    <div id="chart"></div>
-    <details><summary>Show as a table</summary><div class="scroll"><table id="chart-table"></table></div></details>
-  </section>
+  <div class="cards">
+    <section class="card">
+      <h2>Today</h2>
+      <p class="big"><b id="p-today">0</b> <span id="p-goal"></span></p>
+      <span class="bar" aria-hidden="true"><i id="p-bar"></i></span>
+      <ol id="p-week" class="week" aria-label="The last seven days"></ol>
+      <p id="p-row" class="note"></p>
+    </section>
+    <section class="card">
+      <h2>Level</h2>
+      <p class="big"><b id="p-level">1</b> <span>of 5</span></p>
+      <span id="lv-bar" aria-hidden="true"></span>
+      <div id="levels"></div>
+      <p id="lv-text" class="note"></p>
+    </section>
+  </div>
   <section>
     <h2>Hard words</h2>
     <p id="p-hard-note" class="note"></p>
     <div id="p-hard" class="tiles"></div>
     <button id="p-focus" class="primary" type="button" hidden>Practice these</button>
   </section>
+  <section>
+    <h2>Sentences a day, last 30 days</h2>
+    <div id="chart"></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table id="chart-table"></table></div></details>
+  </section>
+  <dl class="figures" id="p-figures"></dl>
   <section>
     <h2>Your languages</h2>
     <div class="scroll"><table id="p-langs"></table></div>
@@ -131,19 +140,19 @@
   <h1>How it works</h1>
   <ol class="steps">
     <li>Press <kbd>Space</kbd> or tap Start, and allow the microphone.</li>
-    <li>Read the sentence aloud. Words light up as they are understood, and the line under a word shows where you are.</li>
+    <li>Read the sentence aloud. Words light up as they are understood, and the line under a word shows where you are. You can stop for a breath in a long one.</li>
     <li>When you are understood, the next sentence comes by itself. If not, the missed words turn red and you say it again.</li>
   </ol>
   <h2>Rhythm</h2>
-  <p>Above the line is the sentence as the recorded voice says it: high where it is loud, flat where it pauses. Your voice grows below it. They don't have to match, but where they differ most, listen again. Languages without a recording show only yours.</p>
+  <p>The line appears when you listen or speak. Above it is the sentence as the recorded voice says it: high where it is loud, flat where it pauses. Your voice grows below it. They don't have to match, but where they differ most, listen again. Languages without a recording show only yours.</p>
   <h2>Levels</h2>
-  <p>Understand 8 of your last 10 sentences at the first try and the next level opens, with longer sentences. You can also click any level to jump to it.</p>
+  <p>Understand 8 of your last 10 sentences at the first try and the next level opens, with longer sentences. You can also jump to any level on the Progress page.</p>
   <h2>Hard words</h2>
-  <p>A word you miss at the first try is kept as a hard word until you have got it right a few times. "Practice these" gives you only sentences with those words in them.</p>
+  <p>A word you miss at the first try is kept as a hard word until you have got it right a few times. "Practice these" on the Progress page gives you only sentences with those words in them.</p>
   <h2>Keys</h2>
   <dl class="keylist">
     <dt><kbd>Space</kbd></dt><dd>Start or stop listening</dd>
-    <dt><kbd>L</kbd></dt><dd>Hear the sentence. Click a word to hear only that word.</dd>
+    <dt><kbd>L</kbd></dt><dd>Hear the sentence. The line under the words follows the voice. Click a word to hear only that word.</dd>
     <dt><kbd>S</kbd></dt><dd>Hear it slowly</dd>
     <dt><kbd>H</kbd></dt><dd>Hear me: your last try, played back</dd>
     <dt><kbd>M</kbd></dt><dd>Show or hide the meaning</dd>
@@ -168,6 +177,7 @@
     <input id="search" type="search" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search languages">
     <button id="picker-close" class="icon" type="button" aria-label="Close"><svg aria-hidden="true"><use href="icons.svg#x"/></svg></button>
   </div>
+  <p id="recent" hidden></p>
   <ul id="lang-list"></ul>
   <p id="picker-note" class="picker-note">Each language downloads its listener once (about 35 MB) and then works offline.</p>
 </dialog>
@@ -175,11 +185,14 @@
 <dialog id="settings" aria-label="Settings" tabindex="-1">
   <div class="picker-head"><h2>Settings</h2><button id="settings-close" class="icon" type="button" aria-label="Close"><svg aria-hidden="true"><use href="icons.svg#x"/></svg></button></div>
   <form class="fields">
-    <fieldset id="o-goal"><legend>Daily goal</legend><div class="tiles"><label class="tile"><input type="radio" name="goal" value="5">5</label><label class="tile"><input type="radio" name="goal" value="10">10</label><label class="tile"><input type="radio" name="goal" value="20">20</label><label class="tile"><input type="radio" name="goal" value="30">30</label><label class="tile"><input type="radio" name="goal" value="50">50</label><span>sentences</span></div></fieldset>
-    <fieldset id="o-auto"><legend>Next sentence</legend><div class="tiles"><label class="tile"><input type="radio" name="auto" value="true">By itself</label><label class="tile"><input type="radio" name="auto" value="false">When I press →</label></div></fieldset>
-    <fieldset id="o-meaning"><legend>Meaning</legend><div class="tiles"><label class="tile"><input type="radio" name="meaning" value="true">Shown</label><label class="tile"><input type="radio" name="meaning" value="false">Hidden</label></div></fieldset>
-    <fieldset id="o-theme"><legend>Look</legend><div class="tiles"><label class="tile"><input type="radio" name="theme" value="dark">Dark</label><label class="tile"><input type="radio" name="theme" value="light">Light</label><label class="tile"><input type="radio" name="theme" value="auto">As my device</label></div></fieldset>
-    <fieldset id="o-size"><legend>Text size</legend><div class="tiles"><label class="tile"><input type="radio" name="size" value="s">Small</label><label class="tile"><input type="radio" name="size" value="m">Medium</label><label class="tile"><input type="radio" name="size" value="l">Large</label></div></fieldset>
+    <h3>Practice</h3>
+    <fieldset id="o-goal"><legend>Daily goal</legend><p>Sentences a day</p><div class="seg"><label><input type="radio" name="goal" value="5"><span>5</span></label><label><input type="radio" name="goal" value="10"><span>10</span></label><label><input type="radio" name="goal" value="20"><span>20</span></label><label><input type="radio" name="goal" value="30"><span>30</span></label><label><input type="radio" name="goal" value="50"><span>50</span></label></div></fieldset>
+    <fieldset id="o-auto"><legend>Next sentence</legend><p>After you are understood</p><div class="seg"><label><input type="radio" name="auto" value="true"><span>By itself</span></label><label><input type="radio" name="auto" value="false"><span>I press →</span></label></div></fieldset>
+    <fieldset id="o-meaning"><legend>Meaning</legend><p>Under the sentence</p><div class="seg"><label><input type="radio" name="meaning" value="true"><span>Shown</span></label><label><input type="radio" name="meaning" value="false"><span>Hidden</span></label></div></fieldset>
+    <h3>Display</h3>
+    <fieldset id="o-theme"><legend>Theme</legend><div class="seg"><label><input type="radio" name="theme" value="light"><span>Light</span></label><label><input type="radio" name="theme" value="dark"><span>Dark</span></label><label><input type="radio" name="theme" value="auto"><span>Device</span></label></div></fieldset>
+    <fieldset id="o-size"><legend>Text size</legend><div class="seg"><label><input type="radio" name="size" value="s"><span>Small</span></label><label><input type="radio" name="size" value="m"><span>Medium</span></label><label><input type="radio" name="size" value="l"><span>Large</span></label></div></fieldset>
+    <fieldset id="o-full"><legend>Full screen</legend><div class="seg"><button id="b-full" type="button">Turn on</button></div></fieldset>
   </form>
 </dialog>
 

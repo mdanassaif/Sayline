@@ -167,6 +167,27 @@ export function judge(target, words, same, live = false) {
 export const PASS = 0.85;
 export const passes = r => r.total > 0 && r.right / r.total >= PASS;
 
+// A pause ends what the recogniser writes, but not the learner's try: a long sentence is often read in two breaths.
+// kept: what was heard of this try before the pause; words: what was heard now. The two are judged together, and the new
+// words also alone, as the learner may have started again.
+// -> { state: "passed" | "begun" (right so far, the rest is still to come) | "missed", words (those judged), r }
+export function attempt(target, kept, words, same) {
+  const sets = kept.length ? [words, [...kept, ...words]] : [words];
+  const best = live => sets.map(ws => ({ words: ws, r: judge(target, ws, same, live) })).filter(t => !live || begun(target, t));
+  const most = list => list.reduce((a, b) => b.r.right > a.r.right ? b : a);
+  const whole = most(best(false));
+  if (passes(whole.r)) return { state: "passed", ...whole };
+  const starts = best(true);
+  return starts.length ? { state: "begun", ...most(starts) } : { state: "missed", ...whole };
+}
+// the beginning of the sentence and nothing else: what was reached is right, and the last word heard belongs to it
+function begun(target, { words, r }) {
+  const reached = r.ok.filter(v => v !== null).length;
+  const heard = r.heard.filter((_, i) => letters(words[i].text, target.lang).length);
+  const count = x => heard.filter(h => h === x).length;
+  return r.right > 0 && reached < r.total && r.right / reached >= PASS && heard[heard.length - 1] === "ok" && count("out") <= count("ok");
+}
+
 // Sound equality from a table { character: "reading reading" } (Chinese, Cantonese): one shared reading is enough.
 export function soundSame(table) {
   const cache = new Map();

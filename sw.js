@@ -2,7 +2,7 @@
 // almost nothing. What is kept is used without asking again; the two stamps below change with the files (run
 // `node tools/stamp.mjs` before publishing), and a new stamp makes the browser fetch them anew.
 // The listening models are kept by js/engine.js instead.
-const PAGE = "sayline-page-5ae6d1ae";     // the page itself
+const PAGE = "sayline-page-d04b955b";     // the page itself
 const THINGS = "sayline-things-d544c6d3"; // sentences, recogniser, fonts, pictures: kept once they were used
 const VOICE = "sayline-voice-1";          // recordings: a file never changes
 const SHELL = ["./", "app.css", "icons.svg", "logo.svg", "manifest.webmanifest", "js/app.js", "js/engine.js", "js/langs.js", "js/match.js", "js/line.js", "js/progress.js", "voice/index.json"];

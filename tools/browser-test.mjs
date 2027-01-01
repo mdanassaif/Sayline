@@ -108,10 +108,10 @@ try {
   await js(`document.getElementById("home-go").click()`);
   check("and back to the same sentence", await js(`!document.getElementById("practice").hidden && !!window.sayline.state.sentence`));
   await js(`document.getElementById("k-reset").click()`);
-  check("Start over asks first", (await js(`document.getElementById("s-today").textContent`)) === "3 / 20" && (await js(`document.getElementById("k-reset").textContent`)).includes("Clear"));
+  check("Start over asks first", (await js(`document.getElementById("s-today").textContent`)) === "3 of 20 today" && (await js(`document.getElementById("k-reset").textContent`)).includes("Clear"));
   await shot("6b-start-over");
   await js(`document.getElementById("k-reset").click()`);
-  check("Start over clears the figures", (await js(`document.getElementById("s-today").textContent + "|" + window.sayline.state.progress.words.length + "|" + window.sayline.state.level`)) === "0 / 20|0|0");
+  check("Start over clears the figures", (await js(`document.getElementById("s-today").textContent + "|" + window.sayline.state.progress.words.length + "|" + window.sayline.state.level`)) === "0 of 20 today|0|0");
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(400); await shot("7-phone");
   await send("Emulation.clearDeviceMetricsOverride");

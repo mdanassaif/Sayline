@@ -125,11 +125,14 @@ main { width: 100%; max-width: 1140px; margin: 0 auto; padding: clamp(24px, 9vh,
 
 /* practice: everything on one middle axis, the sentence in the middle of the window */
 #practice { max-width: 932px; min-height: 100dvh; padding-top: clamp(20px, 5vh, 48px); padding-bottom: clamp(24px, 7vh, 72px); }
-.lesson { display: flex; align-items: center; gap: 18px; color: var(--muted); font-size: 14px; }
+.lesson { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
 .lesson a { text-decoration: none; }
 .lesson a:hover { color: var(--text); }
-.lesson b { font: 400 13px/1 var(--mono); white-space: nowrap; }
-#goal-bar { flex: 1; height: 10px; border-radius: 5px; background: var(--tile); overflow: hidden; }
+.lesson > * { white-space: nowrap; }
+.lesson b { color: var(--text); font-weight: 600; }
+.lesson a span { margin-inline-start: 6px; }
+/* the bar is the day's, so it stands with the day, away from the level */
+#goal-bar { flex: 0 1 140px; margin-inline-start: auto; height: 10px; border-radius: 5px; background: var(--tile); overflow: hidden; }
 #goal-bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--good); transition: width .3s ease; }
 #focus { margin: 16px auto 0; font-size: 14px; }
 .stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 32px 0 16px; text-align: center; }
@@ -382,6 +385,9 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
   .poster { justify-content: flex-start; min-height: 0; padding: max(57vw, calc(44vw + 68px)) 18px 28px; }
   .poster img { width: 68vw; mask-image: linear-gradient(#000 70%, transparent 86%); }
   .poster h1 { font-size: clamp(36px, 10.6vw, 48px); }
+  .lesson { font-size: 13px; }
+  #goal-bar { flex-basis: 64px; }
   #demo { right: min(43vw, calc(100vw - 225px)); top: 44vw; bottom: auto; }
 }
+@media (max-width: 379px) { #goal-bar { display: none; } #s-today { margin-inline-start: auto; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

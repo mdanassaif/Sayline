@@ -10,6 +10,7 @@ const WINDOW = 10;   // the last sentences at a level that count toward the next
 const NEED = 8;      // of them understood at the first try: the next level opens
 const AGAIN = 3;     // a sentence missed at the first try comes back after this many others
 const PAUSE = 900;   // ms a finished sentence stays before the next (the microphone is not heard meanwhile)
+const LENGTHS = ["Very short", "Short", "Medium", "Long", "Longest"];  // what the levels are
 const LOOK = 2800;   // ms it stays when something more was heard inside it, long enough to read what
 const touch = matchMedia("(pointer: coarse)").matches;
 
@@ -467,7 +468,7 @@ function hardTiles(list) {
 }
 function stats() {
   const n = P.days[today()] || 0;
-  $("s-today").textContent = `${n} / ${goal()}`;
+  $("s-today").textContent = n >= goal() ? `${n} today ✓` : `${n} of ${goal()} today`;
   $("goal-bar").firstElementChild.style.width = Math.min(100, 100 * n / goal()) + "%";
   $("levels").replaceChildren(...levels.map((_, i) => {
     const b = tile(i + 1, (i === P.level ? "cur " : "") + (i > P.top ? "shut" : ""));
@@ -479,9 +480,11 @@ function stats() {
   }));
   const got = Math.min(NEED, P.recent.filter(Boolean).length), more = P.level < levels.length - 1;
   $("lv-bar").replaceChildren(...Array.from({ length: more ? NEED : 0 }, (_, i) => { const b = document.createElement("i"); if (i < got) b.className = "on"; return b; }));
-  $("lv-text").textContent = more ? `${got} of ${NEED} understood at the first try` : "This is the top level.";
-  $("lv-now").textContent = `Level ${P.level + 1}`;
-  $("lv-now").title = $("lv-text").textContent + ". Click to see or change the level.";
+  $("lv-text").textContent = more ? `${got} of ${NEED} understood at the first try. Then level ${P.level + 2} opens.` : "This is the top level.";
+  const length = (LENGTHS[P.level] || "") + " sentences";
+  $("lv-now").firstElementChild.textContent = `Level ${P.level + 1}`; $("lv-now").lastElementChild.textContent = length;
+  $("p-length").textContent = length.toLowerCase();
+  $("lv-now").title = "Click to change the level.";
   $("p-level").textContent = P.level + 1;
   $("focus").hidden = !focus;
 }

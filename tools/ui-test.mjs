@@ -72,6 +72,7 @@ try {
   await shot("practice");
 
   check("5 levels, 3 not reached", await js(`document.querySelectorAll("#levels .tile").length === 5 && document.querySelectorAll("#levels .shut").length === 3`));
+  check("the level says what it is", (await text("lv-now")).includes("Level 2") && (await text("lv-now")).includes("Short sentences"), await text("lv-now"));
   check("one word is marked as next", await js(`document.querySelectorAll("#sentence .now").length`) === 1);
   await js(`document.getElementById("lang-btn").click(); document.querySelector('#lang-list button[data-id="en"]').click(); document.getElementById("picker").close()`);
   check("English has recordings", await until(`window.sayline.state.lang === "en" && window.sayline.state.clip`, 5000));
@@ -137,7 +138,7 @@ try {
   check("every setting ends on the same edge", (await js(`new Set([...document.querySelectorAll("#settings .seg")].map(e => Math.round(e.getBoundingClientRect().right))).size`)) === 1);
   await js(`document.querySelector('#o-goal [value="50"]').click(); document.querySelector('#o-theme [value="light"]').click()`);
   await click("settings-close");
-  check("the goal and the look can be set", (await text("s-today")).endsWith("/ 50") && await js(`document.documentElement.dataset.theme === "light" && getComputedStyle(document.body).backgroundColor === "rgb(252, 251, 248)"`));
+  check("the goal and the look can be set", (await text("s-today")) === "6 of 50 today" && await js(`document.documentElement.dataset.theme === "light" && getComputedStyle(document.body).backgroundColor === "rgb(252, 251, 248)"`));
   await js(`document.querySelectorAll(".stars .count").forEach(b => { b.lastElementChild.textContent = "31"; b.hidden = false; })`);
   check("the star box holds its words and its number", await js(`(a => a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().right <= document.querySelector("nav").getBoundingClientRect().right)(document.querySelector("#side .stars"))`));
   await shot("light");
@@ -159,6 +160,7 @@ try {
     for (const v of ["practice", "progress", "home", "help"]) {
       await js(`location.hash = "#${v}"`); await sleep(v === "home" ? 2600 : 120);  // the headline is read out first
       check(`${w} px wide, ${v}: nothing runs off the side`, await js(`document.documentElement.scrollWidth <= innerWidth`), await js(`document.documentElement.scrollWidth`) + "");
+      if (v === "practice") check(`${w} px wide: the level and the day fit in one row`, await js(`(() => { const a = document.getElementById("lv-now").getBoundingClientRect(), b = document.getElementById("goal-bar").getBoundingClientRect(), d = document.getElementById("s-today"), was = d.textContent; d.textContent = "135 today ✓"; const c = d.getBoundingClientRect(), box = document.querySelector(".lesson").getBoundingClientRect(); d.textContent = was; return a.right < (b.width ? b.left : c.left) && c.right <= box.right + 1; })()`));
       if (v === "home") check(`${w} px wide: the bubble is on the face and off the words`, await js(`(() => {
         const box = q => document.querySelector(q).getBoundingClientRect(), d = document.getElementById("demo"), was = d.innerHTML; d.textContent = "Je parle français.";
         const b = box("#demo"), p = box(".poster"), face = box(".poster img"), off = ["#headline", ".poster .lead", "#home-go"].every(q => { const r = box(q); return b.left >= r.right || b.right <= r.left || b.top >= r.bottom || b.bottom <= r.top; });
